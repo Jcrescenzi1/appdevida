@@ -1,0 +1,30 @@
+Ejercicio,Campo,Antes,Después,Motivo
+Ab Crunch,ID,Ab_Crunch_Machine,Ab_Crunch,ID regenerado desde el nombre
+Bicicleta,Baja,cardio,,Cardio fuera del catálogo; va en tipos de actividad
+Burpees,Baja,cardio,,Cardio fuera del catálogo; va en tipos de actividad
+Bar Hanging,ID,Bar_hang,Bar_Hanging,ID regenerado desde el nombre
+Pistol Squat,ID,Kettlebell_Pistol_Squat,Pistol_Squat,ID regenerado desde el nombre
+Farmer's Walk,ID,Farmers_Walk,Farmer_s_Walk,ID regenerado desde el nombre
+Sentadilla Cosaca,Nombre (EN),Cossak Squat,Cossack Squat,Corregido para que coincida con el nombre en español / ortografía
+Sentadilla Cosaca,ID,Cossak_squat,Cossack_Squat,ID regenerado desde el nombre
+Sentadilla Sissy,ID,Weighted_Sissy_Squat,Sissy_Squat,ID regenerado desde el nombre
+Curl de Cuello - Frontal,ID,Isometric_Neck_Exercise_-_Front_And_Back,Neck_Curls_-_Front,ID regenerado desde el nombre
+Curl de Cuello - Lateral,ID,Isometric_Neck_Exercise_-_Front_And_Back,Neck_Curls_-_Sides,ID regenerado desde el nombre
+Extension de Cuello,ID,Isometric_Neck_Exercise_-_Sides,Neck_Extension_-_Back,ID regenerado desde el nombre
+Trote,Baja,cardio,,Cardio fuera del catálogo; va en tipos de actividad
+Gemelos Parado (1P),Nombre (EN),Standing Calf Raises,One Leg Calf Raises,Corregido para que coincida con el nombre en español / ortografía
+Gemelos Parado (1P),ID,One_leg_Calf_Raises,One_Leg_Calf_Raises,ID regenerado desde el nombre
+Kickbacks,Tipo,Compuesto,Localizado,El dataset lo marcaba Compuesto; es un movimiento de una sola articulación
+Hip Extension,Tipo,Compuesto,Localizado,El dataset lo marcaba Compuesto; es un movimiento de una sola articulación
+Vuelos Laterales,Tipo,Compuesto,Localizado,El dataset lo marcaba Compuesto; es un movimiento de una sola articulación
+Saltar la soga,Baja,cardio,,Cardio fuera del catálogo; va en tipos de actividad
+Curl Nordico,ID,Nordic_curl,Nordic_Curl,ID regenerado desde el nombre
+Apertura Declinado,Tipo,Compuesto,Localizado,El dataset lo marcaba Compuesto; es un movimiento de una sola articulación
+Remo Hombros,ID,Upright_Row,Upright_Cable_Row,ID regenerado desde el nombre
+Caminata,Baja,cardio,,Cardio fuera del catálogo; va en tipos de actividad
+Sentadilla Búlgara,Alta,,Bulgarian_Split_Squat,De tu rutina; no existe en el dataset. Secundarios tomados de Split Squat with Dumbbells (análogo)
+Elevación de Tibiales,Alta,,Tibialis_Raise,De tu rutina; el dataset no tiene el ejercicio ni el músculo
+Curl Martillo,Alta,,Hammer_Curls,Sugerido: variante de agarre distinta al curl de barra
+Hip Thrust,Alta,,Barbell_Hip_Thrust,Sugerido: glúteos solo tenía puentes y kickbacks
+Peso Muerto,Alta,,Barbell_Deadlift,Sugerido: básico que faltaba
+(varios),Factor secundarios,"0,50","0,25",19 ejercicios con más de 4 secundarios

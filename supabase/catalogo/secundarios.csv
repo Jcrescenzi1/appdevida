@@ -1,0 +1,268 @@
+ID ejercicio,Ejercicio (ES),Músculo secundario,Factor
+Russian_Twist,Twist Ruso,Lumbares,0.5
+Side_Bridge,Puente Lateral,Hombros,0.5
+Spider_Crawl,Spider Crawl,Pecho,0.5
+Spider_Crawl,Spider Crawl,Hombros,0.5
+Spider_Crawl,Spider Crawl,Tríceps,0.5
+Thigh_Abductor,Abductores en Maquina,Glúteos,0.5
+Thigh_Adductor,Aductores en Maquina,Glúteos,0.5
+Thigh_Adductor,Aductores en Maquina,Isquiotibiales,0.5
+Barbell_Curl,Curl de Biceps,Antebrazos,0.5
+Clean,Clean,Gemelos,0.25
+Clean,Clean,Antebrazos,0.25
+Clean,Clean,Glúteos,0.25
+Clean,Clean,Lumbares,0.25
+Clean,Clean,Cuádriceps,0.25
+Clean,Clean,Hombros,0.25
+Clean,Clean,Trapecios,0.25
+Clean_Deadlift,Clean Deadlift,Antebrazos,0.25
+Clean_Deadlift,Clean Deadlift,Glúteos,0.25
+Clean_Deadlift,Clean Deadlift,Lumbares,0.25
+Clean_Deadlift,Clean Deadlift,Espalda media,0.25
+Clean_Deadlift,Clean Deadlift,Cuádriceps,0.25
+Clean_Deadlift,Clean Deadlift,Trapecios,0.25
+Clean_Pull,Clean Pull,Antebrazos,0.25
+Clean_Pull,Clean Pull,Glúteos,0.25
+Clean_Pull,Clean Pull,Isquiotibiales,0.25
+Clean_Pull,Clean Pull,Lumbares,0.25
+Clean_Pull,Clean Pull,Trapecios,0.25
+Clean_Shrug,Clean Shrug,Antebrazos,0.5
+Clean_Shrug,Clean Shrug,Hombros,0.5
+Clean_and_Jerk,Clean and Jerk,Abdomen,0.25
+Clean_and_Jerk,Clean and Jerk,Glúteos,0.25
+Clean_and_Jerk,Clean and Jerk,Isquiotibiales,0.25
+Clean_and_Jerk,Clean and Jerk,Lumbares,0.25
+Clean_and_Jerk,Clean and Jerk,Cuádriceps,0.25
+Clean_and_Jerk,Clean and Jerk,Trapecios,0.25
+Clean_and_Jerk,Clean and Jerk,Tríceps,0.25
+Barbell_Lunge,Estocada,Gemelos,0.5
+Barbell_Lunge,Estocada,Glúteos,0.5
+Barbell_Lunge,Estocada,Isquiotibiales,0.5
+Barbell_Squat,Sentadilla,Gemelos,0.5
+Barbell_Squat,Sentadilla,Glúteos,0.5
+Barbell_Squat,Sentadilla,Isquiotibiales,0.5
+Barbell_Squat,Sentadilla,Lumbares,0.5
+Barbell_Step_Ups,Subir al Cajon,Gemelos,0.5
+Barbell_Step_Ups,Subir al Cajon,Glúteos,0.5
+Barbell_Step_Ups,Subir al Cajon,Isquiotibiales,0.5
+Barbell_Step_Ups,Subir al Cajon,Cuádriceps,0.5
+Front_Barbell_Squat,Sentadilla Frontal,Gemelos,0.5
+Front_Barbell_Squat,Sentadilla Frontal,Glúteos,0.5
+Front_Barbell_Squat,Sentadilla Frontal,Isquiotibiales,0.5
+Goblet_Squat,Sentadilla con Pesa Rusa,Gemelos,0.5
+Goblet_Squat,Sentadilla con Pesa Rusa,Glúteos,0.5
+Goblet_Squat,Sentadilla con Pesa Rusa,Isquiotibiales,0.5
+Goblet_Squat,Sentadilla con Pesa Rusa,Hombros,0.5
+Hack_Squat,Hack Squat,Gemelos,0.5
+Hack_Squat,Hack Squat,Glúteos,0.5
+Hack_Squat,Hack Squat,Isquiotibiales,0.5
+Jefferson_Squats,Jefferson Squats,Gemelos,0.25
+Jefferson_Squats,Jefferson Squats,Glúteos,0.25
+Jefferson_Squats,Jefferson Squats,Isquiotibiales,0.25
+Jefferson_Squats,Jefferson Squats,Lumbares,0.25
+Jefferson_Squats,Jefferson Squats,Trapecios,0.25
+Pistol_Squat,Pistol Squat,Gemelos,0.5
+Pistol_Squat,Pistol Squat,Glúteos,0.5
+Pistol_Squat,Pistol Squat,Isquiotibiales,0.5
+Pistol_Squat,Pistol Squat,Hombros,0.5
+Leg_Press,Leg Press,Gemelos,0.5
+Leg_Press,Leg Press,Glúteos,0.5
+Leg_Press,Leg Press,Isquiotibiales,0.5
+Farmer_s_Walk,Farmer's Walk,Abdomen,0.25
+Farmer_s_Walk,Farmer's Walk,Glúteos,0.25
+Farmer_s_Walk,Farmer's Walk,Isquiotibiales,0.25
+Farmer_s_Walk,Farmer's Walk,Lumbares,0.25
+Farmer_s_Walk,Farmer's Walk,Cuádriceps,0.25
+Farmer_s_Walk,Farmer's Walk,Trapecios,0.25
+Single-Leg_High_Box_Squat,Sentadilla a una Pierna,Glúteos,0.5
+Single-Leg_High_Box_Squat,Sentadilla a una Pierna,Isquiotibiales,0.5
+Trap_Bar_Deadlift,Peso Muerto con Trap Bar,Glúteos,0.5
+Trap_Bar_Deadlift,Peso Muerto con Trap Bar,Isquiotibiales,0.5
+Sissy_Squat,Sentadilla Sissy,Gemelos,0.5
+Sissy_Squat,Sentadilla Sissy,Glúteos,0.5
+Sissy_Squat,Sentadilla Sissy,Isquiotibiales,0.5
+Zercher_Squats,Sentadilla Zercher,Gemelos,0.5
+Zercher_Squats,Sentadilla Zercher,Glúteos,0.5
+Zercher_Squats,Sentadilla Zercher,Isquiotibiales,0.5
+Hang_Clean,Hang Clean,Gemelos,0.25
+Hang_Clean,Hang Clean,Antebrazos,0.25
+Hang_Clean,Hang Clean,Glúteos,0.25
+Hang_Clean,Hang Clean,Isquiotibiales,0.25
+Hang_Clean,Hang Clean,Lumbares,0.25
+Hang_Clean,Hang Clean,Hombros,0.25
+Hang_Clean,Hang Clean,Trapecios,0.25
+Hang_Snatch,Hang Snatch,Abdomen,0.25
+Hang_Snatch,Hang Snatch,Gemelos,0.25
+Hang_Snatch,Hang Snatch,Antebrazos,0.25
+Hang_Snatch,Hang Snatch,Glúteos,0.25
+Hang_Snatch,Hang Snatch,Lumbares,0.25
+Hang_Snatch,Hang Snatch,Cuádriceps,0.25
+Hang_Snatch,Hang Snatch,Hombros,0.25
+Hang_Snatch,Hang Snatch,Trapecios,0.25
+Chin-Up,Dominadas Supino,Bíceps,0.5
+Chin-Up,Dominadas Supino,Antebrazos,0.5
+Chin-Up,Dominadas Supino,Espalda media,0.5
+Full_Range-Of-Motion_Lat_Pulldown,Lat Pulldown,Bíceps,0.5
+Full_Range-Of-Motion_Lat_Pulldown,Lat Pulldown,Espalda media,0.5
+Full_Range-Of-Motion_Lat_Pulldown,Lat Pulldown,Hombros,0.5
+Muscle_Up,Muscle Up,Abdomen,0.25
+Muscle_Up,Muscle Up,Bíceps,0.25
+Muscle_Up,Muscle Up,Antebrazos,0.25
+Muscle_Up,Muscle Up,Espalda media,0.25
+Muscle_Up,Muscle Up,Hombros,0.25
+Muscle_Up,Muscle Up,Trapecios,0.25
+Muscle_Up,Muscle Up,Tríceps,0.25
+Pullups,Dominadas Prono,Bíceps,0.5
+Pullups,Dominadas Prono,Espalda media,0.5
+Rope_Climb,Rope Climb,Bíceps,0.5
+Rope_Climb,Rope Climb,Antebrazos,0.5
+Rope_Climb,Rope Climb,Espalda media,0.5
+Rope_Climb,Rope Climb,Hombros,0.5
+Side_To_Side_Chins,Dominada Archer,Bíceps,0.5
+Side_To_Side_Chins,Dominada Archer,Antebrazos,0.5
+Side_To_Side_Chins,Dominada Archer,Espalda media,0.5
+Side_To_Side_Chins,Dominada Archer,Hombros,0.5
+Bent_Over_Barbell_Row,Remo Inclinado,Bíceps,0.5
+Bent_Over_Barbell_Row,Remo Inclinado,Dorsales,0.5
+Bent_Over_Barbell_Row,Remo Inclinado,Hombros,0.5
+Jerk_Balance,Jerk Balance,Glúteos,0.5
+Jerk_Balance,Jerk Balance,Isquiotibiales,0.5
+Jerk_Balance,Jerk Balance,Cuádriceps,0.5
+Jerk_Balance,Jerk Balance,Tríceps,0.5
+Jerk_Dip_Squat,Jerk Dip Squat,Abdomen,0.5
+Jerk_Dip_Squat,Jerk Dip Squat,Gemelos,0.5
+Incline_Bench_Pull,Remo en Banco Inclinado,Dorsales,0.5
+Incline_Bench_Pull,Remo en Banco Inclinado,Hombros,0.5
+One-Arm_Dumbbell_Row,Serrucho,Bíceps,0.5
+One-Arm_Dumbbell_Row,Serrucho,Dorsales,0.5
+One-Arm_Dumbbell_Row,Serrucho,Hombros,0.5
+One_Arm_Chin-Up,Dominada a una Mano,Bíceps,0.5
+One_Arm_Chin-Up,Dominada a una Mano,Antebrazos,0.5
+One_Arm_Chin-Up,Dominada a una Mano,Dorsales,0.5
+Seated_Cable_Rows,Remo en Maquina,Bíceps,0.5
+Seated_Cable_Rows,Remo en Maquina,Dorsales,0.5
+Seated_Cable_Rows,Remo en Maquina,Hombros,0.5
+Sled_Row,Remo en trineo,Bíceps,0.5
+Sled_Row,Remo en trineo,Dorsales,0.5
+Butt_Lift_Bridge,Puente,Isquiotibiales,0.5
+Glute_Kickback,Kickbacks,Isquiotibiales,0.5
+Hip_Extension_with_Bands,Hip Extension,Isquiotibiales,0.5
+Single_Leg_Glute_Bridge,Puente (1P),Isquiotibiales,0.5
+Arnold_Dumbbell_Press,Press Arnold,Tríceps,0.5
+Muscle_Snatch,Muscle Snatch,Glúteos,0.25
+Muscle_Snatch,Muscle Snatch,Lumbares,0.25
+Muscle_Snatch,Muscle Snatch,Cuádriceps,0.25
+Muscle_Snatch,Muscle Snatch,Hombros,0.25
+Muscle_Snatch,Muscle Snatch,Tríceps,0.25
+Cuban_Press,Press Cubano,Trapecios,0.5
+Olympic_Squat,Olympic Squat,Gemelos,0.5
+Olympic_Squat,Olympic Squat,Glúteos,0.5
+Olympic_Squat,Olympic Squat,Isquiotibiales,0.5
+Dumbbell_Raise,Vuelos Laterales,Bíceps,0.5
+Dumbbell_Shoulder_Press,Press de Hombros,Tríceps,0.5
+Face_Pull,Face Pull,Espalda media,0.5
+Handstand_Push-Ups,Flexiones Handstand,Tríceps,0.5
+Landmine_Linear_Jammer,Landmine,Abdomen,0.25
+Landmine_Linear_Jammer,Landmine,Gemelos,0.25
+Landmine_Linear_Jammer,Landmine,Pecho,0.25
+Landmine_Linear_Jammer,Landmine,Isquiotibiales,0.25
+Landmine_Linear_Jammer,Landmine,Cuádriceps,0.25
+Landmine_Linear_Jammer,Landmine,Tríceps,0.25
+Overhead_Squat,Overhead Squat,Abdomen,0.25
+Overhead_Squat,Overhead Squat,Gemelos,0.25
+Overhead_Squat,Overhead Squat,Glúteos,0.25
+Overhead_Squat,Overhead Squat,Isquiotibiales,0.25
+Overhead_Squat,Overhead Squat,Lumbares,0.25
+Overhead_Squat,Overhead Squat,Hombros,0.25
+Overhead_Squat,Overhead Squat,Tríceps,0.25
+Power_Jerk,Power Jerk,Abdomen,0.25
+Power_Jerk,Power Jerk,Gemelos,0.25
+Power_Jerk,Power Jerk,Glúteos,0.25
+Power_Jerk,Power Jerk,Isquiotibiales,0.25
+Power_Jerk,Power Jerk,Hombros,0.25
+Power_Jerk,Power Jerk,Tríceps,0.25
+Power_Snatch,Power Snatch,Gemelos,0.25
+Power_Snatch,Power Snatch,Glúteos,0.25
+Power_Snatch,Power Snatch,Lumbares,0.25
+Power_Snatch,Power Snatch,Cuádriceps,0.25
+Power_Snatch,Power Snatch,Hombros,0.25
+Power_Snatch,Power Snatch,Trapecios,0.25
+Power_Snatch,Power Snatch,Tríceps,0.25
+Upright_Barbell_Row,Remo de Hombros,Trapecios,0.5
+Floor_Glute-Ham_Raise,GHR en el piso,Gemelos,0.5
+Floor_Glute-Ham_Raise,GHR en el piso,Glúteos,0.5
+Kettlebell_One-Legged_Deadlift,Peso Muerto (1P),Glúteos,0.5
+Kettlebell_One-Legged_Deadlift,Peso Muerto (1P),Lumbares,0.5
+Natural_Glute_Ham_Raise,GHR Natural,Gemelos,0.5
+Natural_Glute_Ham_Raise,GHR Natural,Glúteos,0.5
+Natural_Glute_Ham_Raise,GHR Natural,Lumbares,0.5
+Romanian_Deadlift,Peso Muerto Rumano,Gemelos,0.5
+Romanian_Deadlift,Peso Muerto Rumano,Glúteos,0.5
+Romanian_Deadlift,Peso Muerto Rumano,Lumbares,0.5
+Hyperextensions_Back_Extensions,Extension de Espalda,Glúteos,0.5
+Hyperextensions_Back_Extensions,Extension de Espalda,Isquiotibiales,0.5
+Stiff_Leg_Barbell_Good_Morning,Buenos Dias,Glúteos,0.5
+Stiff_Leg_Barbell_Good_Morning,Buenos Dias,Isquiotibiales,0.5
+Barbell_Bench_Press_-_Medium_Grip,Banco Plano,Hombros,0.5
+Barbell_Bench_Press_-_Medium_Grip,Banco Plano,Tríceps,0.5
+Barbell_Incline_Bench_Press_-_Medium_Grip,Banco Inclinado,Hombros,0.5
+Barbell_Incline_Bench_Press_-_Medium_Grip,Banco Inclinado,Tríceps,0.5
+Cable_Crossover,Crossover,Hombros,0.5
+Decline_Barbell_Bench_Press,Banco Declinado,Hombros,0.5
+Decline_Barbell_Bench_Press,Banco Declinado,Tríceps,0.5
+Dumbbell_Bench_Press,Banco Plano con Mancuernas,Hombros,0.5
+Dumbbell_Bench_Press,Banco Plano con Mancuernas,Tríceps,0.5
+Snatch,Snatch,Bíceps,0.25
+Snatch,Snatch,Glúteos,0.25
+Snatch,Snatch,Isquiotibiales,0.25
+Snatch,Snatch,Lumbares,0.25
+Snatch,Snatch,Hombros,0.25
+Snatch,Snatch,Trapecios,0.25
+Snatch,Snatch,Tríceps,0.25
+Snatch_Balance,Snatch Balance,Gemelos,0.25
+Snatch_Balance,Snatch Balance,Glúteos,0.25
+Snatch_Balance,Snatch Balance,Isquiotibiales,0.25
+Snatch_Balance,Snatch Balance,Hombros,0.25
+Snatch_Balance,Snatch Balance,Tríceps,0.25
+Snatch_Shrug,Snatch Shrug,Antebrazos,0.5
+Snatch_Shrug,Snatch Shrug,Hombros,0.5
+Split_Clean,Split Clean,Gemelos,0.25
+Split_Clean,Split Clean,Antebrazos,0.25
+Split_Clean,Split Clean,Glúteos,0.25
+Split_Clean,Split Clean,Isquiotibiales,0.25
+Split_Clean,Split Clean,Lumbares,0.25
+Split_Clean,Split Clean,Hombros,0.25
+Split_Clean,Split Clean,Trapecios,0.25
+Split_Jerk,Split Jerk,Glúteos,0.5
+Split_Jerk,Split Jerk,Isquiotibiales,0.5
+Split_Jerk,Split Jerk,Hombros,0.5
+Split_Jerk,Split Jerk,Tríceps,0.5
+Split_Snatch,Split Snatch,Gemelos,0.25
+Split_Snatch,Split Snatch,Antebrazos,0.25
+Split_Snatch,Split Snatch,Glúteos,0.25
+Split_Snatch,Split Snatch,Isquiotibiales,0.25
+Split_Snatch,Split Snatch,Lumbares,0.25
+Split_Snatch,Split Snatch,Cuádriceps,0.25
+Split_Snatch,Split Snatch,Hombros,0.25
+Split_Snatch,Split Snatch,Trapecios,0.25
+Split_Snatch,Split Snatch,Tríceps,0.25
+Push-Ups_With_Feet_Elevated,Flexion de Brazo inclinado,Hombros,0.5
+Push-Ups_With_Feet_Elevated,Flexion de Brazo inclinado,Tríceps,0.5
+Upright_Cable_Row,Remo Hombros,Hombros,0.5
+Dips_-_Triceps_Version,Fondos,Pecho,0.5
+Dips_-_Triceps_Version,Fondos,Hombros,0.5
+EZ-Bar_Skullcrusher,Rompe Craneos,Antebrazos,0.5
+Ring_Dips,Fondos en Anillas,Pecho,0.5
+Ring_Dips,Fondos en Anillas,Hombros,0.5
+Bulgarian_Split_Squat,Sentadilla Búlgara,Glúteos,0.5
+Bulgarian_Split_Squat,Sentadilla Búlgara,Isquiotibiales,0.5
+Barbell_Hip_Thrust,Hip Thrust,Gemelos,0.5
+Barbell_Hip_Thrust,Hip Thrust,Isquiotibiales,0.5
+Barbell_Deadlift,Peso Muerto,Gemelos,0.25
+Barbell_Deadlift,Peso Muerto,Antebrazos,0.25
+Barbell_Deadlift,Peso Muerto,Glúteos,0.25
+Barbell_Deadlift,Peso Muerto,Isquiotibiales,0.25
+Barbell_Deadlift,Peso Muerto,Dorsales,0.25
+Barbell_Deadlift,Peso Muerto,Espalda media,0.25
+Barbell_Deadlift,Peso Muerto,Cuádriceps,0.25
+Barbell_Deadlift,Peso Muerto,Trapecios,0.25
