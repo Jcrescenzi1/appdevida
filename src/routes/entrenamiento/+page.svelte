@@ -154,7 +154,7 @@
 <style>
   .semana {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 4px;
   }
   .semana div {
@@ -168,6 +168,7 @@
     font-size: 0.65rem;
     text-align: center;
     overflow: hidden;
+    word-break: break-word;
   }
   .semana div.on {
     border-color: var(--accent);

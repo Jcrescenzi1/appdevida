@@ -24,6 +24,8 @@
 html,
 body {
   margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
@@ -54,6 +56,7 @@ h2 {
   margin: 0 auto;
   padding: 20px 16px 96px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -63,6 +66,7 @@ h2 {
   border-radius: 14px;
   padding: 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -164,6 +168,9 @@ button:disabled {
 .lista {
   display: grid;
   gap: 0;
+}
+.lista .item > * {
+  min-width: 0;
 }
 .lista .item {
   display: flex;

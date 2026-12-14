@@ -167,7 +167,7 @@
   <div class="segmento">
     {#each [1, 2, 3] as p}
       <button class:activo={paso === p} onclick={() => (paso = p)}>
-        {p} · {['Estilo', 'Frecuencia', 'Ejercicios'][p - 1]}
+        {p}. {['Estilo', 'Frecuencia', 'Ejercicios'][p - 1]}
       </button>
     {/each}
   </div>
@@ -372,8 +372,10 @@
     z-index: 20;
     display: flex;
     flex-direction: column;
+    width: 100%;
     max-width: 560px;
     margin: 0 auto;
+    overflow-x: hidden;
   }
   .cabecera {
     display: flex;
@@ -383,19 +385,23 @@
   }
   .segmento {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     padding: 0 16px 8px;
   }
   .segmento button {
-    font-size: 0.85rem;
-    padding: 8px 4px;
+    font-size: 0.8rem;
+    padding: 8px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .cuerpo {
     flex: 1;
     overflow-y: auto;
     padding: 8px 16px 16px;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     align-content: start;
   }
@@ -405,15 +411,22 @@
     background: var(--surface);
   }
   .estilo {
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
     text-align: left;
     padding: 14px;
+    height: auto;
+    flex-shrink: 0;
   }
   .estilo span {
     color: var(--text-dim);
     font-weight: 400;
     font-size: 0.85rem;
+  }
+  .estilo.activo span {
+    color: var(--on-accent);
   }
   .aviso {
     background: var(--surface-2);
