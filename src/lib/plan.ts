@@ -1,0 +1,344 @@
+import { supabase } from '$lib/supabase';
+
+export const APARATOS = ['Barra', 'Mancuerna', 'Máquina', 'Polea', 'Peso corporal', 'Banda elástica', 'Otro'] as const;
+export const ESTILOS = ['PPL', 'Upper-Lower', 'Full body', 'Freestyle'] as const;
+export type Estilo = (typeof ESTILOS)[number];
+
+/** Días de la semana: 1 = lunes … 7 = domingo */
+export const DIAS_SEMANA = [1, 2, 3, 4, 5, 6, 7] as const;
+export const DIA_LETRA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+export const DIA_NOMBRE = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+export type Musculo = {
+  id: number;
+  nombre: string;
+  mv: number | null;
+  mev: number | null;
+  mav: number | null;
+  mrv: number | null;
+};
+
+export type Ejercicio = {
+  id: number;
+  codigo: string;
+  nombre: string;
+  musculo_id: number;
+  tipo: 'Compuesto' | 'Localizado';
+  aparato: string;
+  modalidad: string;
+  archivado: boolean;
+};
+
+export type Secundario = { ejercicio_id: number; musculo_id: number; factor: number };
+
+export type Catalogo = {
+  musculos: Musculo[];
+  ejercicios: Ejercicio[];
+  secundarios: Secundario[];
+};
+
+export type SlotPlan = { ejercicio_id: number; aparato: string; peso_kg: number; series: number; reps: number };
+export type DiaPlan = { nombre: string; slots: SlotPlan[] };
+
+export type Plan = {
+  estilo: Estilo | null;
+  spw: number;
+  dias: DiaPlan[];
+  /** dia_semana (1..7) -> nombre del día-plantilla ('' = descanso) */
+  calendario: Record<number, string>;
+  version: number;
+  versiones: { numero: number; fecha: string }[];
+};
+
+const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+
+export async function cargarCatalogo(): Promise<Catalogo> {
+  const [m, e, s] = await Promise.all([
+    supabase.from('musculo').select('id, nombre, mv, mev, mav, mrv').order('nombre'),
+    supabase
+      .from('ejercicio')
+      .select('id, codigo, nombre, musculo_id, tipo, aparato, modalidad, archivado')
+      .order('nombre'),
+    supabase.from('ejercicio_secundario').select('ejercicio_id, musculo_id, factor').limit(5000)
+  ]);
+  return {
+    musculos: (m.data ?? []).map((x) => ({
+      id: x.id,
+      nombre: x.nombre,
+      mv: num(x.mv),
+      mev: num(x.mev),
+      mav: num(x.mav),
+      mrv: num(x.mrv)
+    })),
+    ejercicios: (e.data ?? []) as Ejercicio[],
+    secundarios: (s.data ?? []).map((x) => ({
+      ejercicio_id: x.ejercicio_id,
+      musculo_id: x.musculo_id,
+      factor: Number(x.factor)
+    }))
+  };
+}
+
+/** Trae el plan activo con su última versión, o null si todavía no hay. */
+export async function cargarPlan(): Promise<Plan | null> {
+  const { data: prog } = await supabase
+    .from('programa')
+    .select('id, estilo, sesiones_por_semana')
+    .eq('activo', true)
+    .maybeSingle();
+  if (!prog) return null;
+
+  const { data: vers } = await supabase
+    .from('programa_version')
+    .select('id, numero, vigente_desde')
+    .eq('programa_id', prog.id)
+    .order('numero', { ascending: false });
+  if (!vers?.length) return null;
+  const vigente = vers[0];
+
+  const { data: plantillas } = await supabase
+    .from('plantilla')
+    .select('id, nombre, orden')
+    .eq('version_id', vigente.id)
+    .order('orden');
+  const ids = (plantillas ?? []).map((p) => p.id);
+
+  const [{ data: slots }, { data: cal }] = await Promise.all([
+    ids.length
+      ? supabase
+          .from('plantilla_ejercicio')
+          .select('plantilla_id, orden, ejercicio_id, aparato, peso_kg, series, reps')
+          .in('plantilla_id', ids)
+          .order('orden')
+      : Promise.resolve({ data: [] as never[] }),
+    supabase.from('calendario_semana').select('dia_semana, plantilla_id').eq('version_id', vigente.id)
+  ]);
+
+  const dias: DiaPlan[] = (plantillas ?? []).map((p) => ({
+    nombre: p.nombre,
+    slots: (slots ?? [])
+      .filter((s) => s.plantilla_id === p.id && s.ejercicio_id !== null)
+      .map((s) => ({
+        ejercicio_id: s.ejercicio_id as number,
+        aparato: s.aparato ?? 'Otro',
+        peso_kg: Number(s.peso_kg ?? 0),
+        series: s.series ?? 3,
+        reps: s.reps ?? 10
+      }))
+  }));
+
+  const calendario: Record<number, string> = {};
+  for (const d of DIAS_SEMANA) calendario[d] = '';
+  for (const c of cal ?? []) {
+    const p = (plantillas ?? []).find((x) => x.id === c.plantilla_id);
+    if (p) calendario[c.dia_semana] = p.nombre;
+  }
+
+  return {
+    estilo: prog.estilo as Estilo,
+    spw: prog.sesiones_por_semana,
+    dias,
+    calendario,
+    version: vigente.numero,
+    versiones: vers.map((v) => ({ numero: v.numero, fecha: v.vigente_desde }))
+  };
+}
+
+/** Guarda el plan como una versión nueva (todo en una sola transacción en la base). */
+export async function guardarPlan(plan: Plan, nota?: string): Promise<{ version?: number; error?: string }> {
+  if (!plan.estilo) return { error: 'Elegí un estilo.' };
+  const calendario = DIAS_SEMANA.filter((d) => plan.calendario[d]).map((d) => ({
+    dia_semana: d,
+    dia: plan.calendario[d]
+  }));
+  const { data, error } = await supabase.rpc('guardar_plan', {
+    p_estilo: plan.estilo,
+    p_spw: spwDe(plan),
+    p_dias: plan.dias,
+    p_calendario: calendario,
+    p_nota: nota ?? null
+  });
+  if (error) return { error: error.message };
+  return { version: data as number };
+}
+
+/** Sesiones por semana: en Freestyle es la meta elegida; si no, los días asignados. */
+export function spwDe(plan: Plan): number {
+  if (plan.estilo === 'Freestyle') return plan.spw;
+  return DIAS_SEMANA.filter((d) => plan.calendario[d]).length || plan.spw;
+}
+
+/** Cuántas veces por semana se hace un día-plantilla. */
+export function frecuencia(plan: Plan, dia: string): number {
+  if (plan.estilo === 'Freestyle') return 1;
+  return DIAS_SEMANA.filter((d) => plan.calendario[d] === dia).length;
+}
+
+/** Series por semana de cada músculo (id) según el plan: directas ×1, secundarias × su factor. */
+export function seriesPorSemana(plan: Plan, cat: Catalogo): Map<number, number> {
+  const ej = new Map(cat.ejercicios.map((e) => [e.id, e]));
+  const secs = new Map<number, Secundario[]>();
+  for (const s of cat.secundarios) {
+    const l = secs.get(s.ejercicio_id) ?? [];
+    l.push(s);
+    secs.set(s.ejercicio_id, l);
+  }
+  const total = new Map<number, number>();
+  const sumar = (id: number, v: number) => total.set(id, (total.get(id) ?? 0) + v);
+  for (const dia of plan.dias) {
+    const f = frecuencia(plan, dia.nombre);
+    for (const slot of dia.slots) {
+      const e = ej.get(slot.ejercicio_id);
+      if (!e) continue;
+      sumar(e.musculo_id, slot.series * f);
+      for (const s of secs.get(e.id) ?? []) sumar(s.musculo_id, slot.series * f * s.factor);
+    }
+  }
+  return total;
+}
+
+/** Semáforo: menos que MV rojo, MV–MEV amarillo, MEV–MRV verde, más que MRV rojo. 'n' = sin rangos. */
+export function semaforo(valor: number, m: Musculo): 'g' | 'y' | 'r' | 'n' {
+  if (m.mv === null || m.mev === null || m.mrv === null) return 'n';
+  if (valor > m.mrv) return 'r';
+  if (valor >= m.mev) return 'g';
+  if (valor >= m.mv) return 'y';
+  return 'r';
+}
+
+// ---------- Estilos sugeridos ----------
+
+type EstiloBase = { nombre: Estilo; descripcion: string; spw: number; dias: { nombre: string; bolsas: string[] }[]; calendario: Record<number, string> };
+
+export const ESTILOS_BASE: EstiloBase[] = [
+  {
+    nombre: 'PPL',
+    descripcion: 'Push · Pull · Piernas: 3 plantillas, empuje, tirón y piernas',
+    spw: 3,
+    dias: [
+      { nombre: 'Push', bolsas: ['Pecho|Compuesto', 'Hombros|Compuesto', 'Pecho|Localizado', 'Hombros|Localizado', 'Tríceps|Localizado'] },
+      { nombre: 'Pull', bolsas: ['Dorsales|Compuesto', 'Espalda media|Compuesto', 'Espalda media|Localizado', 'Bíceps|Localizado'] },
+      { nombre: 'Piernas', bolsas: ['Cuádriceps|Compuesto', 'Isquiotibiales|Compuesto', 'Cuádriceps|Localizado', 'Isquiotibiales|Localizado', 'Gemelos|Localizado', 'Abdomen|Localizado'] }
+    ],
+    calendario: { 1: 'Push', 2: 'Pull', 3: 'Piernas' }
+  },
+  {
+    nombre: 'Upper-Lower',
+    descripcion: 'Upper · Lower: tren superior e inferior, típico de 4 días',
+    spw: 4,
+    dias: [
+      { nombre: 'Upper A', bolsas: ['Pecho|Compuesto', 'Dorsales|Compuesto', 'Hombros|Compuesto', 'Bíceps|Localizado', 'Tríceps|Localizado'] },
+      { nombre: 'Lower A', bolsas: ['Cuádriceps|Compuesto', 'Isquiotibiales|Compuesto', 'Cuádriceps|Localizado', 'Gemelos|Localizado', 'Abdomen|Localizado'] },
+      { nombre: 'Upper B', bolsas: ['Espalda media|Compuesto', 'Pecho|Compuesto', 'Hombros|Localizado', 'Bíceps|Localizado', 'Tríceps|Localizado'] },
+      { nombre: 'Lower B', bolsas: ['Isquiotibiales|Compuesto', 'Cuádriceps|Compuesto', 'Isquiotibiales|Localizado', 'Glúteos|Localizado', 'Gemelos|Localizado'] }
+    ],
+    calendario: { 1: 'Upper A', 2: 'Lower A', 4: 'Upper B', 5: 'Lower B' }
+  },
+  {
+    nombre: 'Full body',
+    descripcion: 'Todo el cuerpo en cada sesión, 3 días',
+    spw: 3,
+    dias: [
+      { nombre: 'Full A', bolsas: ['Cuádriceps|Compuesto', 'Pecho|Compuesto', 'Dorsales|Compuesto', 'Isquiotibiales|Localizado', 'Abdomen|Localizado'] },
+      { nombre: 'Full B', bolsas: ['Isquiotibiales|Compuesto', 'Hombros|Compuesto', 'Espalda media|Compuesto', 'Cuádriceps|Localizado', 'Tríceps|Localizado'] },
+      { nombre: 'Full C', bolsas: ['Cuádriceps|Compuesto', 'Pecho|Compuesto', 'Dorsales|Compuesto', 'Bíceps|Localizado', 'Gemelos|Localizado'] }
+    ],
+    calendario: { 1: 'Full A', 3: 'Full B', 5: 'Full C' }
+  },
+  {
+    nombre: 'Freestyle',
+    descripcion: 'Sin días fijos: armás tus plantillas y elegís cada vez',
+    spw: 3,
+    dias: [{ nombre: 'Día 1', bolsas: [] }],
+    calendario: {}
+  }
+];
+
+/** Ejercicios sugeridos por bolsa (músculo|tipo), por código del catálogo. */
+const SUGERIDOS: Record<string, string[]> = {
+  'Pecho|Compuesto': ['Barbell_Bench_Press_-_Medium_Grip', 'Barbell_Incline_Bench_Press_-_Medium_Grip', 'Dumbbell_Bench_Press'],
+  'Pecho|Localizado': ['Dumbbell_Flyes', 'Cable_Crossover'],
+  'Hombros|Compuesto': ['Dumbbell_Shoulder_Press', 'Arnold_Dumbbell_Press'],
+  'Hombros|Localizado': ['Dumbbell_Raise', 'Seated_Bent-Over_Rear_Delt_Raise'],
+  'Tríceps|Localizado': ['Triceps_Pushdown', 'EZ-Bar_Skullcrusher'],
+  'Bíceps|Localizado': ['Barbell_Curl', 'Hammer_Curls'],
+  'Dorsales|Compuesto': ['Pullups', 'Full_Range-Of-Motion_Lat_Pulldown'],
+  'Espalda media|Compuesto': ['Bent_Over_Barbell_Row', 'Seated_Cable_Rows'],
+  'Espalda media|Localizado': ['Incline_Bench_Pull'],
+  'Cuádriceps|Compuesto': ['Barbell_Squat', 'Leg_Press', 'Bulgarian_Split_Squat'],
+  'Cuádriceps|Localizado': ['Leg_Extensions'],
+  'Isquiotibiales|Compuesto': ['Romanian_Deadlift', 'Kettlebell_One-Legged_Deadlift'],
+  'Isquiotibiales|Localizado': ['Lying_Leg_Curls'],
+  'Glúteos|Compuesto': ['Barbell_Hip_Thrust'],
+  'Glúteos|Localizado': ['Glute_Kickback'],
+  'Gemelos|Localizado': ['Calf_Press', 'Calf_Raises'],
+  'Abdomen|Localizado': ['Decline_Crunch', 'Hanging_Leg_Raise']
+};
+
+export function nuevoSlot(e: Ejercicio): SlotPlan {
+  const compuesto = e.tipo === 'Compuesto';
+  return { ejercicio_id: e.id, aparato: e.aparato, peso_kg: 0, series: compuesto ? 4 : 3, reps: compuesto ? 8 : 12 };
+}
+
+/** Arma un plan base a partir de un estilo, usando el catálogo del usuario. */
+export function construirEstilo(nombre: Estilo, cat: Catalogo): Plan {
+  const base = ESTILOS_BASE.find((s) => s.nombre === nombre)!;
+  const musc = new Map(cat.musculos.map((m) => [m.id, m.nombre]));
+  const porBolsa = (b: string) => {
+    const [m, t] = b.split('|');
+    return cat.ejercicios.filter((e) => !e.archivado && musc.get(e.musculo_id) === m && e.tipo === t);
+  };
+  const dias: DiaPlan[] = base.dias.map((d) => {
+    const usados: Record<string, number> = {};
+    const slots: SlotPlan[] = [];
+    for (const b of d.bolsas) {
+      const i = (usados[b] = (usados[b] ?? -1) + 1);
+      const candidatos = (SUGERIDOS[b] ?? [])
+        .map((c) => cat.ejercicios.find((e) => e.codigo === c && !e.archivado))
+        .filter((e): e is Ejercicio => !!e);
+      const lista = candidatos.length ? candidatos : porBolsa(b);
+      if (lista.length) slots.push(nuevoSlot(lista[i % lista.length]));
+    }
+    return { nombre: d.nombre, slots };
+  });
+  const calendario: Record<number, string> = {};
+  for (const d of DIAS_SEMANA) calendario[d] = base.calendario[d] ?? '';
+  return { estilo: nombre, spw: base.spw, dias, calendario, version: 0, versiones: [] };
+}
+
+/** Lista legible de cambios entre dos versiones del plan. */
+export function diferencias(a: Plan | null, b: Plan, nombreEj: (id: number) => string): string[] {
+  const o: string[] = [];
+  if (!a) {
+    o.push(`Plan nuevo: ${b.estilo ?? '—'} con ${b.dias.length} día(s)`);
+    return o;
+  }
+  if (a.estilo !== b.estilo) o.push(`Estilo: ${a.estilo} → ${b.estilo}`);
+  if (spwDe(a) !== spwDe(b)) o.push(`Sesiones por semana: ${spwDe(a)} → ${spwDe(b)}`);
+  DIAS_SEMANA.forEach((d, i) => {
+    if ((a.calendario[d] ?? '') !== (b.calendario[d] ?? ''))
+      o.push(`${DIA_NOMBRE[i]}: ${a.calendario[d] || 'descanso'} → ${b.calendario[d] || 'descanso'}`);
+  });
+  for (const da of a.dias) if (!b.dias.find((x) => x.nombre === da.nombre)) o.push(`Día eliminado: ${da.nombre}`);
+  for (const db of b.dias) {
+    const da = a.dias.find((x) => x.nombre === db.nombre);
+    if (!da) {
+      o.push(`Día nuevo: ${db.nombre} (${db.slots.length} ejercicios)`);
+      continue;
+    }
+    da.slots.forEach((s, i) => {
+      const j = db.slots.findIndex((x) => x.ejercicio_id === s.ejercicio_id);
+      const n = nombreEj(s.ejercicio_id);
+      if (j < 0) return void o.push(`${db.nombre} · quitado ${n}`);
+      const t = db.slots[j];
+      if (t.series !== s.series) o.push(`${db.nombre} · ${n}: ${s.series}→${t.series} series`);
+      if (t.reps !== s.reps) o.push(`${db.nombre} · ${n}: ${s.reps}→${t.reps} reps`);
+      if (t.peso_kg !== s.peso_kg) o.push(`${db.nombre} · ${n}: ${s.peso_kg}→${t.peso_kg} kg`);
+      if (t.aparato !== s.aparato) o.push(`${db.nombre} · ${n}: aparato ${s.aparato}→${t.aparato}`);
+      if (j !== i) o.push(`${db.nombre} · ${n}: orden ${i + 1}→${j + 1}`);
+    });
+    for (const s of db.slots)
+      if (!da.slots.find((x) => x.ejercicio_id === s.ejercicio_id)) o.push(`${db.nombre} · agregado ${nombreEj(s.ejercicio_id)}`);
+  }
+  return o;
+}

@@ -1,44 +1,180 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { supabase } from '$lib/supabase';
+  import Configurador from '$lib/Configurador.svelte';
+  import {
+    DIAS_SEMANA,
+    DIA_LETRA,
+    cargarCatalogo,
+    cargarPlan,
+    frecuencia,
+    semaforo,
+    seriesPorSemana,
+    spwDe,
+    type Catalogo,
+    type Plan
+  } from '$lib/plan';
 
-  let ejercicios = $state<number | null>(null);
-  let musculos = $state<{ nombre: string; mev: number | null; mrv: number | null }[]>([]);
+  let seccion = $state<'plan' | 'sesion' | 'cobertura'>('plan');
+  let catalogo = $state<Catalogo | null>(null);
+  let plan = $state<Plan | null>(null);
+  let cargando = $state(true);
+  let configurando = $state(false);
 
-  onMount(async () => {
-    const [{ count }, { data }] = await Promise.all([
-      supabase.from('ejercicio').select('*', { count: 'exact', head: true }).eq('archivado', false),
-      supabase.from('musculo').select('nombre, mev, mrv').order('nombre')
-    ]);
-    ejercicios = count;
-    musculos = (data ?? []).map((m) => ({
-      nombre: m.nombre,
-      mev: m.mev === null ? null : Number(m.mev),
-      mrv: m.mrv === null ? null : Number(m.mrv)
-    }));
-  });
+  const semanal = $derived(catalogo && plan ? seriesPorSemana(plan, catalogo) : new Map<number, number>());
+  const tieneEjercicios = $derived(!!plan?.dias.some((d) => d.slots.length));
+
+  async function cargar() {
+    cargando = true;
+    [catalogo, plan] = await Promise.all([cargarCatalogo(), cargarPlan()]);
+    cargando = false;
+  }
+
+  onMount(cargar);
+
+  async function alGuardar() {
+    configurando = false;
+    await cargar();
+  }
+
+  const nombreEj = (id: number) => catalogo?.ejercicios.find((e) => e.id === id)?.nombre ?? '?';
 </script>
 
 <main class="pagina">
   <h1>Entrenamiento</h1>
 
-  <section class="tarjeta">
-    <h2>Catálogo</h2>
-    <div class="grande">{ejercicios ?? '…'}</div>
-    <p class="dim">ejercicios activos en tu cuenta.</p>
-  </section>
+  <div class="fila tres">
+    <button class:activo={seccion === 'plan'} onclick={() => (seccion = 'plan')}>Plan</button>
+    <button class:activo={seccion === 'sesion'} onclick={() => (seccion = 'sesion')}>Sesión</button>
+    <button class:activo={seccion === 'cobertura'} onclick={() => (seccion = 'cobertura')}>Cobertura</button>
+  </div>
 
-  <section class="tarjeta">
-    <h2>Series por semana (MEV – MRV)</h2>
-    <div class="lista">
-      {#each musculos as m}
-        <div class="item">
-          <span>{m.nombre}</span>
-          <span class="num dim">{m.mev === null ? 'sin rango' : `${m.mev} – ${m.mrv}`}</span>
+  {#if cargando}
+    <p class="dim">Cargando…</p>
+  {:else if !catalogo || catalogo.ejercicios.length === 0}
+    <section class="tarjeta">
+      <h2>Preparando tu catálogo</h2>
+      <p class="dim">Se está copiando el catálogo base a tu cuenta. Recargá en unos segundos.</p>
+      <button onclick={cargar}>Recargar</button>
+    </section>
+  {:else if seccion === 'plan'}
+    {#if !plan || !tieneEjercicios}
+      <section class="tarjeta">
+        <h2>Todavía no tenés un plan</h2>
+        <p class="dim">
+          Elegís el estilo (Push-Pull-Piernas, Upper-Lower, Full body o Freestyle), la frecuencia semanal y los
+          ejercicios de cada día. Con eso se precarga la Sesión y se calcula la cobertura.
+        </p>
+        <button class="principal" onclick={() => (configurando = true)}>Configurar mi plan</button>
+      </section>
+    {:else}
+      <section class="tarjeta">
+        <div>
+          <div class="grande" style="font-family: var(--font-title); text-transform: uppercase">{plan.estilo}</div>
+          <div class="dim">v{plan.version} activa · {spwDe(plan)} sesiones por semana</div>
         </div>
-      {/each}
-    </div>
-  </section>
+        {#if plan.estilo !== 'Freestyle'}
+          <div class="semana">
+            {#each DIAS_SEMANA as d, i}
+              <div class:on={plan.calendario[d]}>
+                <b>{DIA_LETRA[i]}</b>
+                <span>{plan.calendario[d] || '—'}</span>
+              </div>
+            {/each}
+          </div>
+        {/if}
+        <div class="lista">
+          {#each plan.dias as d}
+            <div class="item">
+              <span>{d.nombre}</span>
+              <span class="dim num">{d.slots.length} ejercicios · {frecuencia(plan, d.nombre)}×/sem</span>
+            </div>
+          {/each}
+        </div>
+        <button class="principal" onclick={() => (configurando = true)}>Configurar mi plan</button>
+      </section>
 
-  <p class="dim">Próximo paso: plan, registro de sesión y cobertura semanal.</p>
+      {#each plan.dias as d}
+        <section class="tarjeta">
+          <h2>{d.nombre}</h2>
+          <div class="lista">
+            {#each d.slots as s, i}
+              <div class="item">
+                <span>{i + 1}. {nombreEj(s.ejercicio_id)}</span>
+                <span class="dim num">
+                  {s.series}×{s.reps} · {s.aparato === 'Peso corporal' ? (s.peso_kg ? `+${s.peso_kg} kg` : 'PC') : `${s.peso_kg} kg${s.aparato === 'Mancuerna' ? ' c/u' : ''}`}
+                </span>
+              </div>
+            {/each}
+          </div>
+        </section>
+      {/each}
+
+      <section class="tarjeta">
+        <h2>Series por semana según tu plan</h2>
+        <p class="dim">Lo que cubrirías por músculo si hacés todo el plan, contra el rango recomendado.</p>
+        <div class="lista">
+          {#each catalogo.musculos.filter((m) => m.mev !== null) as m}
+            {@const v = Math.round((semanal.get(m.id) ?? 0) * 10) / 10}
+            {@const s = semaforo(v, m)}
+            <div class="item">
+              <span>{m.nombre}</span>
+              <span class="num {s === 'g' ? 'pos' : s === 'y' ? 'warn' : 'neg'}">
+                {v} <span class="dim">({m.mev}–{m.mrv})</span>
+              </span>
+            </div>
+          {/each}
+        </div>
+        <p class="dim">Directas ×1 · secundarias × su factor · multiplicadas por los días por semana.</p>
+      </section>
+
+      <section class="tarjeta">
+        <h2>Versiones</h2>
+        <div class="lista">
+          {#each plan.versiones as v}
+            <div class="item">
+              <span>v{v.numero}</span>
+              <span class="dim num">{v.numero === plan.version ? 'activa' : v.fecha}</span>
+            </div>
+          {/each}
+        </div>
+      </section>
+    {/if}
+  {:else}
+    <section class="tarjeta">
+      <h2>{seccion === 'sesion' ? 'Sesión' : 'Cobertura'}</h2>
+      <p class="dim">Esta parte viene en el próximo paso.</p>
+    </section>
+  {/if}
 </main>
+
+{#if configurando && catalogo}
+  <Configurador {catalogo} actual={plan} {alGuardar} alCerrar={() => (configurando = false)} />
+{/if}
+
+<style>
+  .semana {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .semana div {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    padding: 6px 2px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-dim);
+    font-size: 0.65rem;
+    text-align: center;
+    overflow: hidden;
+  }
+  .semana div.on {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .semana b {
+    font-family: var(--font-title);
+    font-size: 1rem;
+  }
+</style>
