@@ -92,7 +92,7 @@
   }
 </script>
 
-<section class="tarjeta">
+<section class="tarjeta resumen">
   <div class="fila">
     <button class="chico" onclick={() => mover(-1)} aria-label="Semana anterior">←</button>
     <div>

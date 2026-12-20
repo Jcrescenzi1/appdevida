@@ -46,12 +46,20 @@ h2 {
 .tarjeta {
   background: transparent;
   border: 0;
-  border-top: 1px solid var(--linea);
+  border-top: var(--linea-n2-ancho) solid var(--linea-n2-color);
   border-radius: 0;
   padding: 16px 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+
+.tarjeta.resumen {
+  border-top: 0;
+}
+/* La línea entre el resumen y el primer bloque de detalle es la más gruesa */
+.tarjeta.resumen + .tarjeta {
+  border-top: var(--linea-n1-ancho) solid var(--linea-n1-color);
 }
 
 .num {
@@ -171,7 +179,7 @@ button:disabled {
   align-items: center;
   gap: 10px;
   padding: 10px 0;
-  border-top: 1px solid var(--linea);
+  border-top: var(--linea-n3-ancho) solid var(--linea-n3-color);
 }
 .lista .item:first-child {
   border-top: none;
@@ -211,4 +219,40 @@ button:disabled {
 .pestanas a.actual {
   background: var(--nav-activa-bg);
   color: var(--nav-activa-texto);
+}
+
+/* Subnavegación: barra completa en partes iguales, la actual resaltada (igual que la navegación inferior) */
+.subnav {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  background: var(--surface);
+  border-radius: var(--r-pildora);
+  padding: 3px;
+  gap: 0;
+}
+.subnav button {
+  background: transparent;
+  color: var(--text-dim);
+  border-radius: var(--r-pildora);
+  min-height: 40px;
+  padding: 6px 4px;
+  font-family: var(--font-title);
+  text-transform: var(--titulo-mayus);
+  letter-spacing: var(--titulo-espaciado);
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: none;
+}
+.subnav button.actual {
+  background: var(--nav-activa-bg);
+  color: var(--nav-activa-texto);
+}
+.subnav button:focus-visible {
+  box-shadow: 0 0 0 2px var(--text-dim);
+}
+.subnav.compacto button {
+  min-height: 32px;
+  font-size: 0.9rem;
 }

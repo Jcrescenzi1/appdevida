@@ -1,5 +1,6 @@
 <script lang="ts">
   import Cabecera from '$lib/Cabecera.svelte';
+  import SubNav from '$lib/SubNav.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { auth } from '$lib/sesion.svelte';
@@ -159,10 +160,13 @@
 <main class="pagina">
   <Cabecera titulo="Nutrición" icono="plato" />
 
-  <div class="fila tres">
-    <button class:activo={seccion === 'dieta'} onclick={() => (seccion = 'dieta')}>Dieta</button>
-    <button class:activo={seccion === 'cuerpo'} onclick={() => (seccion = 'cuerpo')}>Cuerpo</button>
-  </div>
+  <SubNav
+    opciones={[
+      { id: 'dieta', etiqueta: 'Dieta' },
+      { id: 'cuerpo', etiqueta: 'Cuerpo' }
+    ]}
+    bind:valor={seccion}
+  />
 
   {#if seccion === 'dieta'}
     <section class="tarjeta">

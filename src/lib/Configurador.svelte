@@ -1,5 +1,6 @@
 <script lang="ts">
   import { aNumero, aTexto } from '$lib/numeros';
+  import SubNav from '$lib/SubNav.svelte';
   import {
     APARATOS,
     ESTILOS_BASE,
@@ -171,11 +172,15 @@
   </div>
 
   <div class="segmento">
-    {#each [1, 2, 3] as p}
-      <button class:activo={paso === p} onclick={() => (paso = p)}>
-        {p}. {['Estilo', 'Frecuencia', 'Ejercicios'][p - 1]}
-      </button>
-    {/each}
+    <SubNav
+      compacto
+      opciones={[
+        { id: 1, etiqueta: '1. Estilo' },
+        { id: 2, etiqueta: '2. Frecuencia' },
+        { id: 3, etiqueta: '3. Ejercicios' }
+      ]}
+      bind:valor={paso}
+    />
   </div>
 
   <div class="cuerpo">
@@ -407,17 +412,7 @@
     padding: 16px;
   }
   .segmento {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
     padding: 0 16px 8px;
-  }
-  .segmento button {
-    font-size: 0.8rem;
-    padding: 8px 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .cuerpo {
     flex: 1;

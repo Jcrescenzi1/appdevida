@@ -40,6 +40,16 @@
   --nav-activa-bg: var(--accent);
   --nav-activa-texto: var(--on-accent);
 
+  /* Jerarquía de líneas: cuanto más arriba en la agregación, más gruesa y clara.
+     n1 = resumen/cabecera contra el detalle · n2 = bloques de detalle (tarjetas, ejercicios)
+     n3 = filas dentro de un bloque (ítems de lista) */
+  --linea-n1-ancho: 3px;
+  --linea-n1-color: var(--accent);
+  --linea-n2-ancho: 1px;
+  --linea-n2-color: var(--text-dim);
+  --linea-n3-ancho: 1px;
+  --linea-n3-color: var(--linea);
+
   /* Bordes de grupos y controles: 0px = sin borde, 1px = con borde */
   --borde-ancho: 0px;
 

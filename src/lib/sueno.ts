@@ -34,3 +34,21 @@ export function textoDesvio(min: number): string {
   const t = a >= 60 ? `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ''}` : `${a} min`;
   return `${r > 0 ? '+' : '−'}${t}`;
 }
+
+/** "5 h 45 min más tarde" / "20 min más temprano" / "en hora". */
+export function textoDesvioHora(min: number): string {
+  const r = Math.round(min);
+  if (r === 0) return 'en hora';
+  const a = Math.abs(r);
+  const t = a >= 60 ? `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ''}` : `${a} min`;
+  return `${t} ${r > 0 ? 'más tarde' : 'más temprano'}`;
+}
+
+/** "30 min más" / "1 h 10 min menos" / "en meta". */
+export function textoDesvioDuracion(min: number): string {
+  const r = Math.round(min);
+  if (r === 0) return 'en meta';
+  const a = Math.abs(r);
+  const t = a >= 60 ? `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ''}` : `${a} min`;
+  return `${t} ${r > 0 ? 'más' : 'menos'}`;
+}

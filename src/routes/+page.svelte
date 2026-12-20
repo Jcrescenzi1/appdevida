@@ -34,7 +34,7 @@
 <main class="pagina">
   <h1>Inicio</h1>
 
-  <section class="tarjeta">
+  <section class="tarjeta resumen">
     <h2>Últimos 30 días</h2>
     <div class="fila">
       <span>Sueño (noches en meta)</span>

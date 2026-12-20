@@ -1,5 +1,6 @@
 <script lang="ts">
   import Cabecera from '$lib/Cabecera.svelte';
+  import SubNav from '$lib/SubNav.svelte';
   import { onMount } from 'svelte';
   import Configurador from '$lib/Configurador.svelte';
   import SesionEntreno from '$lib/SesionEntreno.svelte';
@@ -17,11 +18,12 @@
     type Plan
   } from '$lib/plan';
 
-  let seccion = $state<'plan' | 'sesion' | 'cobertura'>('plan');
+  let seccion = $state<'plan' | 'sesion' | 'cobertura'>('sesion');
   let catalogo = $state<Catalogo | null>(null);
   let plan = $state<Plan | null>(null);
   let cargando = $state(true);
   let configurando = $state(false);
+  let abrio = false;
 
   const semanal = $derived(catalogo && plan ? seriesPorSemana(plan, catalogo) : new Map<number, number>());
   const tieneEjercicios = $derived(!!plan?.dias.some((d) => d.slots.length));
@@ -30,6 +32,11 @@
     cargando = true;
     [catalogo, plan] = await Promise.all([cargarCatalogo(), cargarPlan()]);
     cargando = false;
+    // Primera carga: abre en Sesión si hay plan, y en Plan si no.
+    if (!abrio) {
+      abrio = true;
+      if (!plan || !tieneEjercicios) seccion = 'plan';
+    }
   }
 
   onMount(cargar);
@@ -45,11 +52,14 @@
 <main class="pagina">
   <Cabecera titulo="Entrenamiento" icono="mancuerna" />
 
-  <div class="fila tres">
-    <button class:activo={seccion === 'plan'} onclick={() => (seccion = 'plan')}>Plan</button>
-    <button class:activo={seccion === 'sesion'} onclick={() => (seccion = 'sesion')}>Sesión</button>
-    <button class:activo={seccion === 'cobertura'} onclick={() => (seccion = 'cobertura')}>Cobertura</button>
-  </div>
+  <SubNav
+    opciones={[
+      { id: 'sesion', etiqueta: 'Sesión' },
+      { id: 'plan', etiqueta: 'Plan' },
+      { id: 'cobertura', etiqueta: 'Cobertura' }
+    ]}
+    bind:valor={seccion}
+  />
 
   {#if cargando}
     <p class="dim">Cargando…</p>
@@ -67,7 +77,7 @@
         <button class="principal" onclick={() => (configurando = true)}>Configurar mi plan</button>
       </section>
     {:else}
-      <section class="tarjeta">
+      <section class="tarjeta resumen">
         <div>
           <div class="grande" style="font-family: var(--font-title); text-transform: var(--titulo-mayus)">{plan.estilo}</div>
           <div class="dim">v{plan.version} activa · {spwDe(plan)} sesiones por semana</div>

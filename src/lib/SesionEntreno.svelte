@@ -3,6 +3,7 @@
   import { fechaCorta, hoyLocal } from '$lib/fechas';
   import { aNumero, aTexto } from '$lib/numeros';
   import CardioForm from '$lib/CardioForm.svelte';
+  import SubNav from '$lib/SubNav.svelte';
   import type { Catalogo, Plan } from '$lib/plan';
   import {
     armarBorrador,
@@ -170,10 +171,14 @@
     <p class="dim">Todavía no hay plan. Armalo en Plan y la sesión se llena sola.</p>
   </section>
 {:else if !borrador}
-  <div class="fila tres">
-    <button class:activo={modo === 'gimnasio'} onclick={() => (modo = 'gimnasio')}>Gimnasio</button>
-    <button class:activo={modo === 'cardio'} onclick={() => (modo = 'cardio')}>Cardio</button>
-  </div>
+  <SubNav
+    compacto
+    opciones={[
+      { id: 'gimnasio', etiqueta: 'Gimnasio' },
+      { id: 'cardio', etiqueta: 'Cardio' }
+    ]}
+    bind:valor={modo}
+  />
 
   {#if modo === 'cardio'}
     <CardioForm alGuardar={async () => (historial = await cargarHistorial())} />
@@ -392,7 +397,11 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 16px 0;
-    border-top: 1px solid var(--linea);
+    border-top: var(--linea-n2-ancho) solid var(--linea-n2-color);
+  }
+  /* Sesión (cabecera) contra el primer ejercicio: línea más gruesa que entre ejercicios */
+  .cab + .ej {
+    border-top: var(--linea-n1-ancho) solid var(--linea-n1-color);
   }
   .titulo {
     font-family: var(--font-title);
