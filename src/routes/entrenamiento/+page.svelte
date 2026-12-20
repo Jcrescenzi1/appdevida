@@ -55,18 +55,15 @@
     <p class="dim">Cargando…</p>
   {:else if !catalogo || catalogo.ejercicios.length === 0}
     <section class="tarjeta">
-      <h2>Preparando tu catálogo</h2>
-      <p class="dim">Se está copiando el catálogo base a tu cuenta. Recargá en unos segundos.</p>
+      <h2>Armando tu catálogo</h2>
+      <p class="dim">Se está copiando a tu cuenta. Recargá en unos segundos.</p>
       <button onclick={cargar}>Recargar</button>
     </section>
   {:else if seccion === 'plan'}
     {#if !plan || !tieneEjercicios}
       <section class="tarjeta">
-        <h2>Todavía no tenés un plan</h2>
-        <p class="dim">
-          Elegís el estilo (Push-Pull-Piernas, Upper-Lower, Full body o Freestyle), la frecuencia semanal y los
-          ejercicios de cada día. Con eso se precarga la Sesión y se calcula la cobertura.
-        </p>
+        <h2>Todavía no tenés plan</h2>
+        <p class="dim">Elegí el estilo, cuántos días por semana y los ejercicios de cada día. Con eso se llena la Sesión y se calcula la cobertura.</p>
         <button class="principal" onclick={() => (configurando = true)}>Configurar mi plan</button>
       </section>
     {:else}

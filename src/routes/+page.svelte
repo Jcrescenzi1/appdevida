@@ -55,5 +55,4 @@
     <div class="grande">{ultimoPeso === null ? '—' : `${ultimoPeso.toFixed(1).replace('.', ',')} kg`}</div>
   </section>
 
-  <p class="dim">El índice global se arma cuando esté el módulo de entrenamiento.</p>
 </main>

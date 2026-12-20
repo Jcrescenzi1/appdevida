@@ -41,6 +41,18 @@
   const dia = $derived(diaElegido || (dias.some((d) => d.nombre === diaSugerido) ? diaSugerido : (dias[0]?.nombre ?? '')));
   const total = $derived(borrador ? resumen(borrador) : { ejercicios: 0, series: 0, volumen: 0, fueraDelPlan: 0 });
 
+  const musculosHoy = $derived.by(() => {
+    if (!borrador) return [] as string[];
+    const nombres = new Map(catalogo.musculos.map((m) => [m.id, m.nombre]));
+    const vistos: string[] = [];
+    for (const e of borrador.ejercicios) {
+      if (e.estado === 'omitido' || !e.marcado) continue;
+      const n = nombres.get(catalogo.ejercicios.find((x) => x.id === e.ejercicio_id)?.musculo_id ?? -1);
+      if (n && !vistos.includes(n)) vistos.push(n);
+    }
+    return vistos;
+  });
+
   const ej = (id: number) => catalogo.ejercicios.find((e) => e.id === id);
   const esTiempo = (id: number) => ej(id)?.modalidad === 'Tiempo';
 
@@ -121,6 +133,7 @@
       ejercicio_id: nuevoId,
       aparato: nuevo.aparato,
       estado: 'hecho',
+      marcado: true,
       series: seriesPara(3, 10, 0, anteriores.get(nuevoId))
     });
     agregando = false;
@@ -145,16 +158,16 @@
 
   function ultima(id: number): string {
     const a = anteriores.get(id);
-    if (!a?.length) return 'Primera vez';
+    if (!a?.length) return 'sin historial';
     const t = esTiempo(id);
-    return 'Última vez: ' + a.map((s) => (t ? `${s.segundos ?? '–'} s` : `${aTexto(s.carga_kg) || 0}×${s.reps ?? '–'}`)).join(' · ');
+    return 'antes ' + a.map((s) => (t ? `${s.segundos ?? '–'} s` : `${aTexto(s.carga_kg) || 0}×${s.reps ?? '–'}`)).join(', ');
   }
 </script>
 
 {#if !plan || dias.length === 0}
   <section class="tarjeta">
     <h2>Sesión</h2>
-    <p class="dim">Primero armá tu plan en la pestaña Plan. La sesión se precarga con sus días y ejercicios.</p>
+    <p class="dim">Todavía no hay plan. Armalo en Plan y la sesión se llena sola.</p>
   </section>
 {:else if !borrador}
   <div class="fila tres">
@@ -209,39 +222,42 @@
     </section>
   {/if}
 {:else}
-  <section class="tarjeta">
-    <div class="fila">
-      <h2>{borrador.dia}</h2>
-      <span class="dim num">{total.series} series · {total.volumen} kg</span>
-    </div>
-    <label>
-      Fecha
-      <input type="date" max={hoy} bind:value={borrador.fecha} />
-    </label>
-  </section>
+  <header class="cab">
+    <input type="date" class="fecha" max={hoy} bind:value={borrador.fecha} aria-label="Fecha" />
+    <h2 class="dia">{borrador.dia}</h2>
+    <div class="dim">{musculosHoy.length ? musculosHoy.join(' · ') : 'Todavía sin series cargadas'}</div>
+    <div class="dim num">{total.ejercicios} de {borrador.ejercicios.length} ejercicios</div>
+  </header>
 
   {#each borrador.ejercicios as e, i}
     {@const datos = ej(e.ejercicio_id)}
     {@const tiempo = esTiempo(e.ejercicio_id)}
-    <section class="tarjeta" class:omitido={e.estado === 'omitido'}>
-      <div>
+    <section class="ej" class:omitido={e.estado === 'omitido'}>
+      <div class="encab">
+        <button class="tilde" class:on={e.marcado} aria-pressed={e.marcado} aria-label="Marcar como hecho" disabled={e.estado === 'omitido'} onclick={() => (e.marcado = !e.marcado)}>
+          {#if e.marcado}✓{/if}
+        </button>
+        <div>
         <div class="titulo">{i + 1}. {datos?.nombre ?? '?'}</div>
         <div class="dim chico-txt">
-          {#if e.slot_id === null}<b class="alerta">Fuera del plan</b> ·
-          {:else if e.estado === 'sustituido'}<b class="alerta">Cambiado</b> · en el plan: {ej(e.plan_ejercicio_id)?.nombre ?? '?'} ·
-          {/if}{e.aparato} · {ultima(e.ejercicio_id)}
+          {e.aparato} · {ultima(e.ejercicio_id)}
+          {#if e.slot_id === null} · <span class="alerta">fuera del plan</span>
+          {:else if e.estado === 'sustituido'} · <span class="alerta">cambiado</span> (plan: {ej(e.plan_ejercicio_id)?.nombre ?? '?'})
+          {/if}
+        </div>
         </div>
       </div>
 
       {#if e.estado !== 'omitido'}
         <div class="series">
           {#each e.series as s, n}
-            <div class="serie">
+            <div class="serie" class:uno={tiempo}>
               <span class="num dim">{n + 1}</span>
               {#if tiempo}
-                <input type="number" inputmode="numeric" min="0" placeholder="seg" bind:value={s.seg} aria-label="Segundos" />
+                <input class="u" type="number" inputmode="numeric" min="0" placeholder="seg" bind:value={s.seg} aria-label="Segundos" />
               {:else}
                 <input
+                  class="u"
                   type="text"
                   inputmode="decimal"
                   placeholder="kg"
@@ -252,15 +268,12 @@
                   }}
                   aria-label="Carga en kg"
                 />
-                <input type="number" inputmode="numeric" min="0" placeholder="reps" bind:value={s.reps} aria-label="Repeticiones" />
+                <input class="u" type="number" inputmode="numeric" min="0" placeholder="reps" bind:value={s.reps} aria-label="Repeticiones" />
               {/if}
-              <button onclick={() => e.series.splice(n, 1)} aria-label="Quitar serie">×</button>
+              <button class="x" onclick={() => e.series.splice(n, 1)} aria-label="Quitar serie">×</button>
             </div>
           {/each}
         </div>
-        <button class="chico" onclick={() => e.series.push({ ...(e.series[e.series.length - 1] ?? { reps: null, carga: null, seg: null, plan_reps: null, plan_carga: null }) })}>
-          + Serie
-        </button>
       {/if}
 
       {#if cambiando === i}
@@ -279,24 +292,23 @@
         </label>
       {/if}
 
-      <div class="fila">
-        <span class="orden">
-          <button class="chico" disabled={i === 0} onclick={() => mover(i, -1)} aria-label="Subir ejercicio">↑</button>
-          <button class="chico" disabled={i === borrador.ejercicios.length - 1} onclick={() => mover(i, 1)} aria-label="Bajar ejercicio">↓</button>
-        </span>
+      <div class="acciones">
         {#if e.estado === 'omitido'}
-          <button class="chico" onclick={() => (e.estado = e.ejercicio_id === e.plan_ejercicio_id ? 'hecho' : 'sustituido')}>
-            Volver a incluir
-          </button>
+          <button class="acc" onclick={() => (e.estado = e.ejercicio_id === e.plan_ejercicio_id ? 'hecho' : 'sustituido')}>Volver a incluir</button>
         {:else}
-          <button class="chico" onclick={() => (cambiando = cambiando === i ? null : i)}>Cambiar ejercicio</button>
-          <button class="chico" onclick={() => (e.estado = 'omitido')}>Omitir</button>
+          <button class="acc fuerte" onclick={() => e.series.push({ ...(e.series[e.series.length - 1] ?? { reps: null, carga: null, seg: null, plan_reps: null, plan_carga: null }) })}>+ Serie</button>
+          <button class="acc" onclick={() => (cambiando = cambiando === i ? null : i)}>Cambiar</button>
+          <button class="acc" onclick={() => { e.estado = 'omitido'; e.marcado = false; }}>Omitir</button>
         {/if}
+        <span class="orden">
+          <button class="acc" disabled={i === 0} onclick={() => mover(i, -1)} aria-label="Subir ejercicio">↑</button>
+          <button class="acc" disabled={i === borrador.ejercicios.length - 1} onclick={() => mover(i, 1)} aria-label="Bajar ejercicio">↓</button>
+        </span>
       </div>
     </section>
   {/each}
 
-  <section class="tarjeta">
+  <section class="ej">
     {#if agregando}
       <label>
         Agregar ejercicio
@@ -312,57 +324,158 @@
         </select>
       </label>
     {/if}
-    <button class="chico" onclick={() => (agregando = !agregando)}>{agregando ? 'Cancelar' : '+ Agregar ejercicio'}</button>
+    <div class="acciones">
+      <button class="acc fuerte" onclick={() => (agregando = !agregando)}>{agregando ? 'Cancelar' : '+ Agregar ejercicio'}</button>
+      <button class="acc" onclick={() => borrador?.ejercicios.forEach((x) => { if (x.estado !== 'omitido') x.marcado = true; })}>Marcar todos</button>
+    </div>
   </section>
 
-  <section class="tarjeta">
+  <section class="ej cierre">
     {#if total.fueraDelPlan}
-      <p class="dim">{total.fueraDelPlan} {total.fueraDelPlan === 1 ? 'ejercicio no sigue' : 'ejercicios no siguen'} el plan. Se guarda lo que hiciste de verdad y queda marcado.</p>
+      <p class="dim chico-txt">{total.fueraDelPlan} {total.fueraDelPlan === 1 ? 'ejercicio fuera' : 'ejercicios fuera'} del plan. Se guarda como lo hiciste.</p>
     {/if}
-    <label>
-      Nota (opcional)
-      <input type="text" bind:value={borrador.nota} placeholder="Cómo te sentiste, molestias, etc." />
-    </label>
+    <input class="u" type="text" bind:value={borrador.nota} placeholder="Comentarios sobre el entrenamiento" aria-label="Comentarios sobre el entrenamiento" />
     {#if error}<p class="error">{error}</p>{/if}
     <button class="principal" disabled={guardando} onclick={guardar}>
-      {guardando ? 'Guardando…' : `Guardar sesión · ${total.series} series`}
+      {guardando ? 'Guardando…' : `Guardar · ${total.series} series`}
     </button>
-    <button class="chico" onclick={descartar}>Descartar sesión</button>
+    <button class="enlace" onclick={descartar}>Descartar</button>
   </section>
 {/if}
 
 <style>
+  .cab {
+    display: grid;
+    gap: 4px;
+    padding: 4px 0 6px;
+  }
+  .dia {
+    font-size: 2.2rem;
+    color: var(--text);
+    line-height: 1.05;
+  }
+  .fecha {
+    width: auto;
+    justify-self: start;
+    min-height: 0;
+    padding: 2px 0;
+    background: transparent;
+    border: 0;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+  }
+  .encab {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .tilde {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    border: 2px solid var(--chip-on);
+    color: var(--on-accent);
+    font-size: 1rem;
+    line-height: 1;
+    margin-top: 2px;
+  }
+  .tilde.on {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .ej {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid var(--linea);
+  }
   .titulo {
     font-family: var(--font-title);
-    font-size: 1.2rem;
+    font-size: 1.3rem;
     text-transform: var(--titulo-mayus);
     letter-spacing: var(--titulo-espaciado);
   }
   .chico-txt {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
   }
   .omitido {
     opacity: 0.55;
   }
   .series {
     display: grid;
-    gap: 8px;
+    gap: 6px;
   }
   .serie {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 44px;
+    grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 32px;
+    gap: 16px;
+    align-items: end;
+  }
+  .serie.uno {
+    grid-template-columns: 20px minmax(0, 1fr) 32px;
+  }
+  .u {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: 8px 2px;
+    min-height: 40px;
+    text-align: center;
+    font-size: 1.1rem;
+  }
+  .u:focus {
+    outline: none;
+    border-bottom-color: var(--accent);
+  }
+  .x {
+    background: transparent;
+    border: 0;
+    color: var(--text-dim);
+    min-height: 40px;
+    padding: 0;
+    font-size: 1.2rem;
+  }
+  .acciones {
+    display: flex;
     gap: 8px;
     align-items: center;
-  }
-  .serie:has(input:only-of-type) {
-    grid-template-columns: 22px minmax(0, 1fr) 44px;
-  }
-  .serie button {
-    padding: 0;
+    flex-wrap: wrap;
   }
   .orden {
     display: flex;
-    gap: 6px;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .acc {
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: var(--r-pildora);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.88rem;
+  }
+  .acc.fuerte {
+    color: var(--accent);
+  }
+  .cierre {
+    gap: 14px;
+  }
+  .principal {
+    width: 100%;
+  }
+  .enlace {
+    background: transparent;
+    border: 0;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    min-height: 34px;
   }
   .alerta {
     color: var(--accent);

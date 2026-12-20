@@ -438,6 +438,7 @@
     align-items: flex-start;
     gap: 4px;
     text-align: left;
+    border-radius: var(--r-control);
     padding: 14px;
     height: auto;
     flex-shrink: 0;

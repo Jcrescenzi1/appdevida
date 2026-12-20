@@ -20,6 +20,8 @@ export type EjBorrador = {
   ejercicio_id: number;
   aparato: string;
   estado: Estado;
+  /** el ejercicio se hizo y se tildó: solo los tildados se cuentan y se guardan */
+  marcado: boolean;
   series: SerieBorrador[];
 };
 
@@ -122,6 +124,7 @@ export function armarBorrador(plan: Plan, dia: string, anteriores: Anteriores, f
       ejercicio_id: s.ejercicio_id,
       aparato: s.aparato,
       estado: 'hecho' as Estado,
+      marcado: false,
       series: seriesPara(s.series, s.reps, s.peso_kg, anteriores.get(s.ejercicio_id))
     }))
   };
@@ -149,7 +152,7 @@ export function resumen(b: Borrador): { ejercicios: number; series: number; volu
   let ejercicios = 0;
   let fueraDelPlan = 0;
   for (const e of b.ejercicios) {
-    if (e.estado === 'omitido') continue;
+    if (e.estado === 'omitido' || !e.marcado) continue;
     const hechas = e.series.filter(serieConDatos);
     if (!hechas.length) continue;
     ejercicios++;
@@ -163,10 +166,10 @@ export function resumen(b: Borrador): { ejercicios: number; series: number; volu
 /** Guarda la sesión: cuentan las filas con datos; un ejercicio sin ninguna queda como omitido. */
 export async function guardarSesion(b: Borrador): Promise<{ id?: number; error?: string }> {
   const r = resumen(b);
-  if (r.series === 0) return { error: 'No hay ninguna serie con datos para guardar.' };
+  if (r.series === 0) return { error: 'Tildá al menos un ejercicio con series cargadas.' };
   const minutos = Math.round((Date.now() - new Date(b.inicio).getTime()) / 60000);
   const ejercicios = b.ejercicios.map((e) => {
-    const hechas = e.estado === 'omitido' ? [] : e.series.filter(serieConDatos);
+    const hechas = e.estado === 'omitido' || !e.marcado ? [] : e.series.filter(serieConDatos);
     const estado: Estado = hechas.length === 0 ? 'omitido' : e.ejercicio_id !== e.plan_ejercicio_id ? 'sustituido' : 'hecho';
     return {
       slot_id: e.slot_id,
@@ -261,7 +264,13 @@ const CLAVE = 'roble.borrador-sesion';
 export function leerBorradorLocal(): Borrador | null {
   try {
     const t = localStorage.getItem(CLAVE);
-    return t ? (JSON.parse(t) as Borrador) : null;
+    if (!t) return null;
+    const b = JSON.parse(t) as Borrador;
+    // un borrador guardado antes del tilde: lo que tenía datos se da por hecho
+    for (const e of b.ejercicios) {
+      if (typeof e.marcado !== 'boolean') e.marcado = e.estado !== 'omitido' && e.series.some(serieConDatos);
+    }
+    return b;
   } catch {
     return null;
   }

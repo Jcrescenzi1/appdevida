@@ -97,7 +97,7 @@
     <button class="chico" onclick={() => mover(-1)} aria-label="Semana anterior">←</button>
     <div>
       <h2>Semana {etiquetaSemana()}</h2>
-      <div class="dim chica">{esActual ? 'Esta semana' : 'Semana pasada o anterior'} · {sesiones} {sesiones === 1 ? 'sesión' : 'sesiones'} de gimnasio</div>
+      <div class="dim chica">{esActual ? 'Esta semana' : 'Semana anterior'} · {sesiones} {sesiones === 1 ? 'sesión' : 'sesiones'} de gimnasio</div>
     </div>
     <button class="chico" disabled={esActual} onclick={() => mover(1)} aria-label="Semana siguiente">→</button>
   </div>
