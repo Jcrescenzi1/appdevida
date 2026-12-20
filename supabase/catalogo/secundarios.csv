@@ -45,7 +45,6 @@ Barbell_Squat,Sentadilla,Lumbares,0.5
 Barbell_Step_Ups,Subir al Cajon,Gemelos,0.5
 Barbell_Step_Ups,Subir al Cajon,Glúteos,0.5
 Barbell_Step_Ups,Subir al Cajon,Isquiotibiales,0.5
-Barbell_Step_Ups,Subir al Cajon,Cuádriceps,0.5
 Front_Barbell_Squat,Sentadilla Frontal,Gemelos,0.5
 Front_Barbell_Squat,Sentadilla Frontal,Glúteos,0.5
 Front_Barbell_Squat,Sentadilla Frontal,Isquiotibiales,0.5
@@ -240,7 +239,6 @@ Split_Jerk,Split Jerk,Tríceps,0.5
 Split_Snatch,Split Snatch,Gemelos,0.25
 Split_Snatch,Split Snatch,Antebrazos,0.25
 Split_Snatch,Split Snatch,Glúteos,0.25
-Split_Snatch,Split Snatch,Isquiotibiales,0.25
 Split_Snatch,Split Snatch,Lumbares,0.25
 Split_Snatch,Split Snatch,Cuádriceps,0.25
 Split_Snatch,Split Snatch,Hombros,0.25

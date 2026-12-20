@@ -1,6 +1,9 @@
 <script lang="ts">
+  import Cabecera from '$lib/Cabecera.svelte';
   import { onMount } from 'svelte';
   import Configurador from '$lib/Configurador.svelte';
+  import SesionEntreno from '$lib/SesionEntreno.svelte';
+  import Cobertura from '$lib/Cobertura.svelte';
   import {
     DIAS_SEMANA,
     DIA_LETRA,
@@ -40,7 +43,7 @@
 </script>
 
 <main class="pagina">
-  <h1>Entrenamiento</h1>
+  <Cabecera titulo="Entrenamiento" icono="mancuerna" />
 
   <div class="fila tres">
     <button class:activo={seccion === 'plan'} onclick={() => (seccion = 'plan')}>Plan</button>
@@ -69,7 +72,7 @@
     {:else}
       <section class="tarjeta">
         <div>
-          <div class="grande" style="font-family: var(--font-title); text-transform: uppercase">{plan.estilo}</div>
+          <div class="grande" style="font-family: var(--font-title); text-transform: var(--titulo-mayus)">{plan.estilo}</div>
           <div class="dim">v{plan.version} activa · {spwDe(plan)} sesiones por semana</div>
         </div>
         {#if plan.estilo !== 'Freestyle'}
@@ -139,11 +142,10 @@
         </div>
       </section>
     {/if}
+  {:else if seccion === 'sesion'}
+    <SesionEntreno {catalogo} {plan} />
   {:else}
-    <section class="tarjeta">
-      <h2>{seccion === 'sesion' ? 'Sesión' : 'Cobertura'}</h2>
-      <p class="dim">Esta parte viene en el próximo paso.</p>
-    </section>
+    <Cobertura {catalogo} />
   {/if}
 </main>
 
@@ -162,8 +164,8 @@
     gap: 2px;
     justify-items: center;
     padding: 6px 2px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    background: var(--surface-2);
+    border-radius: var(--r-chico);
     color: var(--text-dim);
     font-size: 0.65rem;
     text-align: center;
@@ -171,7 +173,7 @@
     word-break: break-word;
   }
   .semana div.on {
-    border-color: var(--accent);
+    background: var(--chip-on);
     color: var(--text);
   }
   .semana b {

@@ -1,0 +1,51 @@
+/* ============================================================
+   TEMA — único lugar para cambiar el aspecto de toda la app.
+   Tipografía, colores, esquinas y estilo de títulos.
+   Para probar otra fuente: cambiá la línea @import y las
+   tres variables --font-* de abajo. Nada más.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Nunito:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Tipografías */
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-title: 'Barlow Condensed', 'Nunito', sans-serif;
+  --font-num: 'Nunito', system-ui, sans-serif;
+  --num-variante: tabular-nums; /* cifras de ancho fijo para alinear columnas */
+
+  /* Estilo de títulos */
+  --titulo-peso: 600;
+  --titulo-mayus: uppercase; /* uppercase | none */
+  --titulo-espaciado: 0.02em;
+
+  /* Colores (los grupos se distinguen por fondo, no por borde) */
+  --bg: #0b0b0c;
+  --surface: #1a1b1c;
+  --surface-2: #28292b;
+  --surface-3: #323436;
+  --chip-on: #44464a;
+  --border: #3a3c3f;
+  --linea: #28292b; /* separadores finos dentro de un grupo */
+  --text: #e8e6e1;
+  --text-dim: #9d9fa1;
+  --accent: #d8d2c4; /* hueso */
+  --accent-hover: #e8e2d4;
+  --on-accent: #141414;
+  --pos: #4fb3a0;
+  --neg: #d9534f;
+  --warn: #e0b341;
+
+  /* Pestaña activa de la navegación inferior */
+  --nav-activa-bg: var(--accent);
+  --nav-activa-texto: var(--on-accent);
+
+  /* Bordes de grupos y controles: 0px = sin borde, 1px = con borde */
+  --borde-ancho: 0px;
+
+  /* Esquinas */
+  --r-tarjeta: 14px;
+  --r-control: 10px;
+  --r-chico: 8px;
+  --r-pildora: 999px;
+}

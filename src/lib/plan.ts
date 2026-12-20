@@ -37,8 +37,8 @@ export type Catalogo = {
   secundarios: Secundario[];
 };
 
-export type SlotPlan = { ejercicio_id: number; aparato: string; peso_kg: number; series: number; reps: number };
-export type DiaPlan = { nombre: string; slots: SlotPlan[] };
+export type SlotPlan = { id?: number; ejercicio_id: number; aparato: string; peso_kg: number; series: number; reps: number };
+export type DiaPlan = { id?: number; nombre: string; slots: SlotPlan[] };
 
 export type Plan = {
   estilo: Estilo | null;
@@ -47,6 +47,8 @@ export type Plan = {
   /** dia_semana (1..7) -> nombre del día-plantilla ('' = descanso) */
   calendario: Record<number, string>;
   version: number;
+  /** id de la versión vigente en la base (para registrar sesiones contra ella) */
+  version_id?: number;
   versiones: { numero: number; fecha: string }[];
 };
 
@@ -107,7 +109,7 @@ export async function cargarPlan(): Promise<Plan | null> {
     ids.length
       ? supabase
           .from('plantilla_ejercicio')
-          .select('plantilla_id, orden, ejercicio_id, aparato, peso_kg, series, reps')
+          .select('id, plantilla_id, orden, ejercicio_id, aparato, peso_kg, series, reps')
           .in('plantilla_id', ids)
           .order('orden')
       : Promise.resolve({ data: [] as never[] }),
@@ -115,10 +117,12 @@ export async function cargarPlan(): Promise<Plan | null> {
   ]);
 
   const dias: DiaPlan[] = (plantillas ?? []).map((p) => ({
+    id: p.id,
     nombre: p.nombre,
     slots: (slots ?? [])
       .filter((s) => s.plantilla_id === p.id && s.ejercicio_id !== null)
       .map((s) => ({
+        id: s.id,
         ejercicio_id: s.ejercicio_id as number,
         aparato: s.aparato ?? 'Otro',
         peso_kg: Number(s.peso_kg ?? 0),
@@ -140,6 +144,7 @@ export async function cargarPlan(): Promise<Plan | null> {
     dias,
     calendario,
     version: vigente.numero,
+    version_id: vigente.id,
     versiones: vers.map((v) => ({ numero: v.numero, fecha: v.vigente_desde }))
   };
 }
@@ -160,6 +165,16 @@ export async function guardarPlan(plan: Plan, nota?: string): Promise<{ version?
   });
   if (error) return { error: error.message };
   return { version: data as number };
+}
+
+/** Guarda ajustes menores (días de la semana, aparato, orden leve) sin crear una versión nueva del plan. */
+export async function guardarAjustes(plan: Plan): Promise<{ error?: string }> {
+  const calendario = DIAS_SEMANA.filter((d) => plan.calendario[d]).map((d) => ({
+    dia_semana: d,
+    dia: plan.calendario[d]
+  }));
+  const { error } = await supabase.rpc('ajustar_plan_vigente', { p_calendario: calendario, p_dias: plan.dias });
+  return error ? { error: error.message } : {};
 }
 
 /** Sesiones por semana: en Freestyle es la meta elegida; si no, los días asignados. */
@@ -306,39 +321,83 @@ export function construirEstilo(nombre: Estilo, cat: Catalogo): Plan {
   return { estilo: nombre, spw: base.spw, dias, calendario, version: 0, versiones: [] };
 }
 
-/** Lista legible de cambios entre dos versiones del plan. */
-export function diferencias(a: Plan | null, b: Plan, nombreEj: (id: number) => string): string[] {
-  const o: string[] = [];
+/**
+ * Cuántos lugares tiene que moverse un ejercicio dentro de su día para que cuente como cambio de plan.
+ * Con 2, correrlo un lugar adelante o atrás es un ajuste menor; moverlo dos o más ya es otro plan.
+ */
+export const UMBRAL_ORDEN = 2;
+
+export type Cambio = { texto: string; menor: boolean };
+
+/** Lista de cambios entre dos versiones del plan; "menor" = se puede guardar sin crear versión nueva. */
+function listarCambios(a: Plan | null, b: Plan, nombreEj: (id: number) => string): Cambio[] {
+  const o: Cambio[] = [];
+  const plan = (texto: string) => o.push({ texto, menor: false });
   if (!a) {
-    o.push(`Plan nuevo: ${b.estilo ?? '—'} con ${b.dias.length} día(s)`);
+    plan(`Plan nuevo: ${b.estilo ?? '—'} con ${b.dias.length} día(s)`);
     return o;
   }
-  if (a.estilo !== b.estilo) o.push(`Estilo: ${a.estilo} → ${b.estilo}`);
-  if (spwDe(a) !== spwDe(b)) o.push(`Sesiones por semana: ${spwDe(a)} → ${spwDe(b)}`);
+  if (a.estilo !== b.estilo) plan(`Estilo: ${a.estilo} → ${b.estilo}`);
+  if (spwDe(a) !== spwDe(b)) plan(`Sesiones por semana: ${spwDe(a)} → ${spwDe(b)}`);
+
+  // Mover rutinas de día de la semana es menor mientras cada rutina se haga las mismas veces por semana
+  const mismaFrecuencia =
+    a.estilo === b.estilo &&
+    a.estilo !== 'Freestyle' &&
+    spwDe(a) === spwDe(b) &&
+    a.dias.length === b.dias.length &&
+    b.dias.every((d) => a.dias.some((x) => x.nombre === d.nombre) && frecuencia(a, d.nombre) === frecuencia(b, d.nombre));
   DIAS_SEMANA.forEach((d, i) => {
     if ((a.calendario[d] ?? '') !== (b.calendario[d] ?? ''))
-      o.push(`${DIA_NOMBRE[i]}: ${a.calendario[d] || 'descanso'} → ${b.calendario[d] || 'descanso'}`);
+      o.push({
+        texto: `${DIA_NOMBRE[i]}: ${a.calendario[d] || 'descanso'} → ${b.calendario[d] || 'descanso'}`,
+        menor: mismaFrecuencia
+      });
   });
-  for (const da of a.dias) if (!b.dias.find((x) => x.nombre === da.nombre)) o.push(`Día eliminado: ${da.nombre}`);
+
+  for (const da of a.dias) if (!b.dias.find((x) => x.nombre === da.nombre)) plan(`Día eliminado: ${da.nombre}`);
   for (const db of b.dias) {
     const da = a.dias.find((x) => x.nombre === db.nombre);
     if (!da) {
-      o.push(`Día nuevo: ${db.nombre} (${db.slots.length} ejercicios)`);
+      plan(`Día nuevo: ${db.nombre} (${db.slots.length} ejercicios)`);
       continue;
     }
-    da.slots.forEach((s, i) => {
+    // el orden se compara solo entre los ejercicios que están en ambas versiones
+    const comunesA = da.slots.filter((x) => db.slots.some((y) => y.ejercicio_id === x.ejercicio_id));
+    const comunesB = db.slots.filter((x) => da.slots.some((y) => y.ejercicio_id === x.ejercicio_id));
+    da.slots.forEach((s) => {
       const j = db.slots.findIndex((x) => x.ejercicio_id === s.ejercicio_id);
       const n = nombreEj(s.ejercicio_id);
-      if (j < 0) return void o.push(`${db.nombre} · quitado ${n}`);
+      if (j < 0) return void plan(`${db.nombre} · quitado ${n}`);
       const t = db.slots[j];
-      if (t.series !== s.series) o.push(`${db.nombre} · ${n}: ${s.series}→${t.series} series`);
-      if (t.reps !== s.reps) o.push(`${db.nombre} · ${n}: ${s.reps}→${t.reps} reps`);
-      if (t.peso_kg !== s.peso_kg) o.push(`${db.nombre} · ${n}: ${s.peso_kg}→${t.peso_kg} kg`);
-      if (t.aparato !== s.aparato) o.push(`${db.nombre} · ${n}: aparato ${s.aparato}→${t.aparato}`);
-      if (j !== i) o.push(`${db.nombre} · ${n}: orden ${i + 1}→${j + 1}`);
+      if (t.series !== s.series) plan(`${db.nombre} · ${n}: ${s.series}→${t.series} series`);
+      if (t.reps !== s.reps) plan(`${db.nombre} · ${n}: ${s.reps}→${t.reps} reps`);
+      if (t.peso_kg !== s.peso_kg) plan(`${db.nombre} · ${n}: ${s.peso_kg}→${t.peso_kg} kg`);
+      if (t.aparato !== s.aparato) o.push({ texto: `${db.nombre} · ${n}: aparato ${s.aparato}→${t.aparato}`, menor: true });
+      const ia = comunesA.findIndex((x) => x.ejercicio_id === s.ejercicio_id);
+      const ib = comunesB.findIndex((x) => x.ejercicio_id === s.ejercicio_id);
+      if (ia !== ib)
+        o.push({ texto: `${db.nombre} · ${n}: orden ${ia + 1}→${ib + 1}`, menor: Math.abs(ia - ib) < UMBRAL_ORDEN });
     });
     for (const s of db.slots)
-      if (!da.slots.find((x) => x.ejercicio_id === s.ejercicio_id)) o.push(`${db.nombre} · agregado ${nombreEj(s.ejercicio_id)}`);
+      if (!da.slots.find((x) => x.ejercicio_id === s.ejercicio_id)) plan(`${db.nombre} · agregado ${nombreEj(s.ejercicio_id)}`);
   }
   return o;
+}
+
+/**
+ * Separa los cambios en "de plan" (generan versión nueva) y "ajustes" (se guardan en la versión vigente):
+ * mover rutinas de día con la misma frecuencia, cambiar el aparato y correr un ejercicio menos de UMBRAL_ORDEN lugares.
+ * Si hay algún cambio de plan, se guarda todo como versión nueva y los ajustes viajan incluidos.
+ */
+export function cambiosPorTipo(
+  a: Plan | null,
+  b: Plan,
+  nombreEj: (id: number) => string
+): { plan: string[]; ajustes: string[] } {
+  const todo = listarCambios(a, b, nombreEj);
+  return {
+    plan: todo.filter((c) => !c.menor).map((c) => c.texto),
+    ajustes: todo.filter((c) => c.menor).map((c) => c.texto)
+  };
 }

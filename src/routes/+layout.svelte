@@ -5,6 +5,7 @@
   import { page } from '$app/state';
   import { supabase } from '$lib/supabase';
   import { auth } from '$lib/sesion.svelte';
+  import { NOMBRE_APP } from '$lib/marca';
 
   let { children } = $props();
 
@@ -30,11 +31,12 @@
   $effect(() => {
     if (!auth.listo) return;
     const enLogin = page.url.pathname === '/login';
+    if (page.url.pathname === '/nueva-clave') return;
     if (!auth.user && !enLogin) goto('/login');
     if (auth.user && enLogin) goto('/');
   });
 
-  // Primer ingreso: copiar el catálogo base a la cuenta (la función es idempotente)
+  // Al ingresar: poner al día el catálogo de la cuenta con la versión vigente (si ya está al día, no hace nada)
   let sembradoPara = '';
   $effect(() => {
     const u = auth.user;
@@ -45,8 +47,7 @@
   });
 
   async function sembrarCatalogo() {
-    const { count } = await supabase.from('musculo').select('*', { count: 'exact', head: true });
-    if (count === 0) await supabase.rpc('sembrar_catalogo');
+    await supabase.rpc('sembrar_catalogo');
   }
 
   function esActual(href: string): boolean {
@@ -55,9 +56,13 @@
   }
 </script>
 
+<svelte:head>
+  <title>{NOMBRE_APP}</title>
+</svelte:head>
+
 {#if !auth.listo}
   <div class="pagina"><p class="dim">Cargando…</p></div>
-{:else if auth.user || page.url.pathname === '/login'}
+{:else if auth.user || page.url.pathname === '/login' || page.url.pathname === '/nueva-clave'}
   {@render children()}
   {#if auth.user}
     <nav class="pestanas">

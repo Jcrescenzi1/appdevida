@@ -1,0 +1,36 @@
+/** "23:30" -> minutos desde medianoche. */
+export function aMin(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** Minutos desde medianoche (hora local) de un instante ISO. */
+export function minDelDia(iso: string): number {
+  const d = new Date(iso);
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+/** Diferencia real − meta en minutos, por el camino corto del reloj (23:50 contra 00:00 = −10, no +1430). */
+export function desvio(real: number, meta: number): number {
+  return ((((real - meta + 720) % 1440) + 1440) % 1440) - 720;
+}
+
+/** Horas objetivo que salen de acostarse y levantarse (cruza medianoche si hace falta). */
+export function horasEntre(acostarse: string, levantarse: string): number {
+  return Math.round((((aMin(levantarse) - aMin(acostarse) + 1440) % 1440) / 60) * 100) / 100;
+}
+
+/** "HH:MM" desde minutos del día. */
+export function hhmm(min: number): string {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+/** +25 min / −1 h 10 min / en hora. */
+export function textoDesvio(min: number): string {
+  const r = Math.round(min);
+  if (r === 0) return 'en hora';
+  const a = Math.abs(r);
+  const t = a >= 60 ? `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ''}` : `${a} min`;
+  return `${r > 0 ? '+' : '−'}${t}`;
+}

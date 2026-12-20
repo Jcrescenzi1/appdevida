@@ -1,11 +1,13 @@
 <script lang="ts">
+  import { aNumero, aTexto } from '$lib/numeros';
   import {
     APARATOS,
     ESTILOS_BASE,
     DIAS_SEMANA,
     DIA_NOMBRE,
     construirEstilo,
-    diferencias,
+    cambiosPorTipo,
+    guardarAjustes,
     frecuencia,
     guardarPlan,
     nuevoSlot,
@@ -43,7 +45,9 @@
 
   const nombreEj = (id: number) => catalogo.ejercicios.find((e) => e.id === id)?.nombre ?? '?';
   const nombreMusculo = (id: number) => catalogo.musculos.find((m) => m.id === id)?.nombre ?? '?';
-  const cambios = $derived(diferencias(actual, borrador, nombreEj));
+  const clasif = $derived(cambiosPorTipo(actual, $state.snapshot(borrador) as Plan, nombreEj));
+  const cambios = $derived(clasif.plan);
+  const ajustes = $derived(clasif.ajustes);
   const dia = $derived(borrador.dias.find((d) => d.nombre === diaActual));
   const semanal = $derived(seriesPorSemana($state.snapshot(borrador) as Plan, catalogo));
   const semanalActual = $derived(actual ? seriesPorSemana(actual, catalogo) : new Map<number, number>());
@@ -151,7 +155,9 @@
     if (!borrador.estilo) return (error = 'Elegí un estilo.');
     if (!borrador.dias.some((d) => d.slots.length)) return (error = 'Agregá al menos un ejercicio.');
     guardando = true;
-    const r = await guardarPlan($state.snapshot(borrador) as Plan);
+    const snap = $state.snapshot(borrador) as Plan;
+    // si solo hay ajustes menores (días, aparato, orden leve) se guardan sin crear una versión nueva
+    const r = cambios.length ? await guardarPlan(snap) : await guardarAjustes(snap);
     guardando = false;
     if (r.error) return (error = r.error);
     alGuardar();
@@ -294,12 +300,13 @@
               <label>
                 Peso · {s.aparato === 'Mancuerna' ? 'kg c/u' : s.aparato === 'Peso corporal' ? 'lastre kg' : 'kg total'}
                 <input
-                  type="number"
-                  step="0.5"
-                  min="0"
+                  type="text"
                   inputmode="decimal"
-                  value={s.peso_kg}
-                  onchange={(e) => (s.peso_kg = Math.max(0, Number(e.currentTarget.value) || 0))}
+                  value={aTexto(s.peso_kg)}
+                  onchange={(e) => {
+                    s.peso_kg = aNumero(e.currentTarget.value) ?? 0;
+                    e.currentTarget.value = aTexto(s.peso_kg);
+                  }}
                 />
               </label>
             </div>
@@ -354,12 +361,28 @@
       {/if}
     </section>
 
+    {#if ajustes.length}
+      <section class="tarjeta">
+        <h2>Ajustes menores</h2>
+        {#each ajustes as c}<div class="chica">• {c}</div>{/each}
+        <p class="dim chica">
+          {cambios.length ? 'Se guardan junto con el resto en la versión nueva.' : 'No cambian el plan: se guardan sin versión nueva.'}
+        </p>
+      </section>
+    {/if}
+
     {#if error}<p class="error">{error}</p>{/if}
   </div>
 
   <div class="pie">
-    <button class="principal" disabled={!cambios.length || guardando} onclick={guardar} style="width: 100%">
-      {guardando ? 'Guardando…' : cambios.length ? `Guardar como v${(actual?.version ?? 0) + 1}` : 'Sin cambios'}
+    <button class="principal" disabled={(!cambios.length && !ajustes.length) || guardando} onclick={guardar} style="width: 100%">
+      {guardando
+        ? 'Guardando…'
+        : cambios.length
+          ? `Guardar como v${(actual?.version ?? 0) + 1}`
+          : ajustes.length
+            ? 'Guardar ajustes'
+            : 'Sin cambios'}
     </button>
   </div>
 </div>
@@ -407,7 +430,6 @@
   }
   .pie {
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--border);
     background: var(--surface);
   }
   .estilo {
@@ -431,7 +453,7 @@
   .aviso {
     background: var(--surface-2);
     border: 1px solid var(--warn);
-    border-radius: 10px;
+    border-radius: var(--r-control);
     padding: 12px;
     display: grid;
     gap: 10px;
@@ -444,7 +466,7 @@
   .chip {
     min-height: 36px;
     padding: 6px 12px;
-    border-radius: 999px;
+    border-radius: var(--r-pildora);
     font-size: 0.85rem;
   }
   .chip.activo {
@@ -456,8 +478,8 @@
     font-family: var(--font-title);
     font-size: 1.15rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    text-transform: var(--titulo-mayus);
+    letter-spacing: var(--titulo-espaciado);
   }
   .chica {
     font-size: 0.78rem;
@@ -467,8 +489,7 @@
     align-items: center;
     justify-content: space-between;
     background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--r-control);
     min-height: 46px;
   }
   .contador button {

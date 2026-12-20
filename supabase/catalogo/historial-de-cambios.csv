@@ -28,3 +28,5 @@ Curl Martillo,Alta,,Hammer_Curls,Sugerido: variante de agarre distinta al curl d
 Hip Thrust,Alta,,Barbell_Hip_Thrust,Sugerido: glúteos solo tenía puentes y kickbacks
 Peso Muerto,Alta,,Barbell_Deadlift,Sugerido: básico que faltaba
 (varios),Factor secundarios,"0,50","0,25",19 ejercicios con más de 4 secundarios
+Subir al Cajon,Baja secundario,Cuádriceps,,Ya es el músculo principal; se contaba doble en la cobertura
+Split Snatch,Baja secundario,Isquiotibiales,,Ya es el músculo principal; se contaba doble en la cobertura
