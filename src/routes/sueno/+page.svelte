@@ -288,7 +288,7 @@
         <input type="time" bind:value={levantarse} required />
       </label>
     </div>
-    <label>
+    <label class="check">
       <input type="checkbox" bind:checked={esSiesta} />
       Es siesta
     </label>

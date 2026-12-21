@@ -110,6 +110,24 @@ select {
   min-height: 42px;
 }
 
+/* Casilla de verificación: del tamaño del texto, con el texto al lado */
+input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--accent);
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1rem;
+  color: var(--text);
+}
+
 input[type='number'],
 input[inputmode='decimal'],
 input[inputmode='numeric'] {
