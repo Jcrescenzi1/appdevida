@@ -3,7 +3,7 @@
   import { supabase } from '$lib/supabase';
   import { aFechaLocal, hoyLocal } from '$lib/fechas';
   import { aTexto } from '$lib/numeros';
-  import { semaforo, type Catalogo } from '$lib/plan';
+  import { estadoCobertura, type Catalogo } from '$lib/plan';
 
   let { catalogo }: { catalogo: Catalogo } = $props();
 
@@ -71,17 +71,21 @@
   }
 
   const redondo = (v: number) => Math.round(v * 10) / 10;
-  const conRango = $derived(catalogo.musculos.filter((m) => m.mev !== null));
+  const conRango = $derived(catalogo.musculos.filter((m) => m.mv !== null && m.mrv !== null));
   const sinRango = $derived(
-    catalogo.musculos.filter((m) => m.mev === null && (porMusculo.get(m.id) ?? 0) > 0)
+    catalogo.musculos.filter((m) => (m.mv === null || m.mrv === null) && (porMusculo.get(m.id) ?? 0) > 0)
   );
-  const verdes = $derived(conRango.filter((m) => semaforo(porMusculo.get(m.id) ?? 0, m) === 'g').length);
+  const estado = (m: (typeof conRango)[number]) => estadoCobertura(redondo(porMusculo.get(m.id) ?? 0), m);
+  const verdes = $derived(conRango.filter((m) => estado(m) === 'ok').length);
+  const faltan = $derived(conRango.filter((m) => estado(m) === 'falta').map((m) => m.nombre));
+  const pasados = $derived(conRango.filter((m) => estado(m) === 'pasado').map((m) => m.nombre));
+  const lista3 = (xs: string[]) => (xs.length > 3 ? `${xs.slice(0, 3).join(' · ')} · +${xs.length - 3}` : xs.join(' · '));
   const pct = $derived(conRango.length ? Math.round((verdes / conRango.length) * 100) : 0);
 
   function rango(m: { mv: number | null; mev: number | null; mrv: number | null }) {
-    return `MV ${aTexto(m.mv)} · MEV ${aTexto(m.mev)} · MRV ${aTexto(m.mrv)}`;
+    return `${aTexto(m.mv)}–${aTexto(m.mrv)}`;
   }
-  const clase = (c: string) => (c === 'g' ? 'pos' : c === 'y' ? 'warn' : c === 'r' ? 'neg' : 'dim');
+  const clase = (c: string) => (c === 'ok' ? 'pos' : c === 'falta' ? 'neg' : c === 'pasado' ? 'warn' : 'dim');
 
   function etiquetaSemana(): string {
     const f = (x: string) => {
@@ -102,10 +106,12 @@
     <button class="chico" disabled={esActual} onclick={() => mover(1)} aria-label="Semana siguiente">→</button>
   </div>
   <div class="fila">
-    <span class="dim">Cobertura (músculos en verde)</span>
+    <span class="dim">Cobertura (músculos entre MV y MRV)</span>
     <span class="grande {pct >= 80 ? 'pos' : pct >= 60 ? 'warn' : 'neg'}">{cargando ? '…' : `${pct}%`}</span>
   </div>
   <p class="dim chica">{verdes} de {conRango.length} músculos con rango.</p>
+  {#if !cargando && faltan.length}<p class="chica"><span class="neg">Faltan:</span> {lista3(faltan)}</p>{/if}
+  {#if !cargando && pasados.length}<p class="chica"><span class="warn">Pasado:</span> {lista3(pasados)}</p>{/if}
 </section>
 
 {#if !cargando}
@@ -114,7 +120,7 @@
     <div class="lista">
       {#each conRango as m}
         {@const v = redondo(porMusculo.get(m.id) ?? 0)}
-        {@const c = semaforo(v, m)}
+        {@const c = estadoCobertura(v, m)}
         <div class="item">
           <div>
             <div>{m.nombre}</div>
@@ -125,7 +131,7 @@
       {/each}
     </div>
     <p class="dim chica">
-      Directas ×1, secundarias × su factor. Rojo bajo MV o sobre MRV, amarillo entre MV y MEV, verde entre MEV y MRV.
+      Directas ×1, secundarias × su factor. Faltan: bajo MV. Pasado: sobre MRV.
     </p>
   </section>
 

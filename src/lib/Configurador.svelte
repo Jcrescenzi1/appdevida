@@ -424,15 +424,21 @@
   </div>
 
   <div class="pie">
-    <button class="principal" disabled={(!cambios.length && !ajustes.length) || guardando} onclick={guardar} style="width: 100%">
-      {guardando
-        ? 'Guardando…'
-        : cambios.length
-          ? `Guardar como v${(actual?.version ?? 0) + 1}`
-          : ajustes.length
-            ? 'Guardar ajustes'
-            : 'Sin cambios'}
-    </button>
+    {#if paso === 1}
+      <button class="principal" disabled={!borrador.estilo} onclick={() => (paso = 2)} style="width: 100%">Siguiente: frecuencia</button>
+    {:else if paso === 2}
+      <button class="principal" onclick={() => (paso = 3)} style="width: 100%">Siguiente: ejercicios</button>
+    {:else}
+      <button class="principal" disabled={(!cambios.length && !ajustes.length) || guardando} onclick={guardar} style="width: 100%">
+        {guardando
+          ? 'Guardando…'
+          : cambios.length
+            ? `Guardar como v${(actual?.version ?? 0) + 1}`
+            : ajustes.length
+              ? 'Guardar ajustes'
+              : 'Sin cambios'}
+      </button>
+    {/if}
   </div>
 </div>
 
