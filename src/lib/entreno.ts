@@ -26,6 +26,10 @@ export type EjBorrador = {
 };
 
 export type Borrador = {
+  /** si existe, el borrador edita una sesión ya guardada */
+  id?: number;
+  /** duración de la sesión guardada (solo al editar; se conserva) */
+  duracion_min?: number | null;
   fecha: string;
   inicio: string;
   version_id: number | null;
@@ -55,18 +59,21 @@ export function serieConDatos(s: SerieBorrador): boolean {
 }
 
 /** Para cada ejercicio, las series de la última vez que se hizo (reps y carga reales). */
-export async function cargarAnteriores(ejercicioIds: number[]): Promise<Anteriores> {
+export async function cargarAnteriores(ejercicioIds: number[], excluirSesionId?: number): Promise<Anteriores> {
   const out: Anteriores = new Map();
   if (!ejercicioIds.length) return out;
   const { data: filas } = await supabase
     .from('sesion_ejercicio')
-    .select('id, ejercicio_id')
+    .select('id, ejercicio_id, sesion_id')
     .in('ejercicio_id', ejercicioIds)
     .neq('estado', 'omitido')
     .order('id', { ascending: false })
     .limit(400);
   const ultimo = new Map<number, number>(); // ejercicio_id -> sesion_ejercicio.id más reciente
-  for (const f of filas ?? []) if (!ultimo.has(f.ejercicio_id)) ultimo.set(f.ejercicio_id, f.id);
+  for (const f of filas ?? []) {
+    if (f.sesion_id === excluirSesionId) continue; // al editar, no compararse contra la propia sesión
+    if (!ultimo.has(f.ejercicio_id)) ultimo.set(f.ejercicio_id, f.id);
+  }
   const ids = [...ultimo.values()];
   if (!ids.length) return out;
   const { data: series } = await supabase
@@ -186,6 +193,18 @@ export async function guardarSesion(b: Borrador): Promise<{ id?: number; error?:
       }))
     };
   });
+  if (b.id !== undefined) {
+    const { error } = await supabase.rpc('reemplazar_sesion', {
+      p_id: b.id,
+      p_fecha: b.fecha,
+      p_version_id: b.version_id,
+      p_plantilla_id: b.plantilla_id,
+      p_duracion_min: b.duracion_min ?? null,
+      p_nota: b.nota,
+      p_ejercicios: ejercicios
+    });
+    return error ? { error: error.message } : { id: b.id };
+  }
   const { data, error } = await supabase.rpc('guardar_sesion', {
     p_fecha: b.fecha,
     p_version_id: b.version_id,
@@ -256,6 +275,62 @@ export async function cargarHistorial(n = 6): Promise<ResumenSesion[]> {
       kcal: s.kcal === null ? null : Number(s.kcal)
     };
   });
+}
+
+/** Carga una sesión de gimnasio guardada como borrador editable (con su id). */
+export async function cargarSesion(id: number, plan: Plan | null): Promise<Borrador | null> {
+  const { data: ses } = await supabase
+    .from('sesion')
+    .select('id, fecha, tipo, version_id, plantilla_id, duracion_min, nota, inicio')
+    .eq('id', id)
+    .maybeSingle();
+  if (!ses || ses.tipo !== 'gimnasio') return null;
+  const { data: ejs } = await supabase
+    .from('sesion_ejercicio')
+    .select('id, orden, slot_id, ejercicio_id, aparato, estado')
+    .eq('sesion_id', id)
+    .order('orden');
+  const seIds = (ejs ?? []).map((e) => e.id);
+  const { data: series } = seIds.length
+    ? await supabase
+        .from('serie')
+        .select('sesion_ejercicio_id, numero, reps, carga_kg, segundos, plan_reps, plan_carga_kg')
+        .in('sesion_ejercicio_id', seIds)
+        .order('numero')
+    : { data: [] as never[] };
+  const slots = plan?.dias.flatMap((d) => d.slots) ?? [];
+  const dia = plan?.dias.find((d) => d.id === ses.plantilla_id)?.nombre ?? 'Sesión';
+  return {
+    id: ses.id,
+    duracion_min: ses.duracion_min,
+    fecha: ses.fecha,
+    inicio: ses.inicio ?? new Date().toISOString(),
+    version_id: ses.version_id,
+    plantilla_id: ses.plantilla_id,
+    dia,
+    nota: ses.nota ?? '',
+    ejercicios: (ejs ?? []).map((e) => {
+      const propias = (series ?? []).filter((s) => s.sesion_ejercicio_id === e.id);
+      const planEj = slots.find((s) => s.id === e.slot_id)?.ejercicio_id ?? e.ejercicio_id;
+      return {
+        slot_id: e.slot_id,
+        plan_ejercicio_id: planEj,
+        ejercicio_id: e.ejercicio_id,
+        aparato: e.aparato ?? 'Otro',
+        estado: (e.estado === 'sustituido' ? 'sustituido' : e.estado === 'omitido' ? 'omitido' : 'hecho') as Estado,
+        marcado: e.estado !== 'omitido' && propias.length > 0,
+        series: propias.length
+          ? propias.map((s) => ({
+              reps: s.reps,
+              carga: s.carga_kg === null ? null : Number(s.carga_kg),
+              seg: s.segundos,
+              plan_reps: s.plan_reps,
+              plan_carga: s.plan_carga_kg === null ? null : Number(s.plan_carga_kg)
+            }))
+          : [{ reps: null, carga: null, seg: null, plan_reps: null, plan_carga: null }]
+      };
+    })
+  };
 }
 
 // ---------- Borrador local: para no perder la sesión si se cierra o recarga la app en el gym ----------

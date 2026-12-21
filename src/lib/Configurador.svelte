@@ -428,17 +428,21 @@
     background: var(--surface);
   }
   .estilo {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    display: block;
+    width: 100%;
     text-align: left;
     border-radius: var(--r-control);
     padding: 14px;
     height: auto;
-    flex-shrink: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .estilo b {
+    display: block;
+    margin-bottom: 4px;
   }
   .estilo span {
+    display: block;
     color: var(--text-dim);
     font-weight: 400;
     font-size: 0.85rem;

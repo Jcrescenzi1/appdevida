@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { fechaCorta, hoyLocal } from '$lib/fechas';
   import { aNumero, aTexto } from '$lib/numeros';
   import CardioForm from '$lib/CardioForm.svelte';
   import SubNav from '$lib/SubNav.svelte';
-  import type { Catalogo, Plan } from '$lib/plan';
+  import type { Catalogo, DiaPlan, Plan } from '$lib/plan';
   import {
     armarBorrador,
     cargarAnteriores,
     cargarHistorial,
+    cargarSesion,
     diaDeFecha,
     ejerciciosAgrupados,
     guardarBorradorLocal,
@@ -26,6 +27,8 @@
   let borrador = $state<Borrador | null>(null);
   let anteriores = $state<Anteriores>(new Map());
   let historial = $state<ResumenSesion[]>([]);
+  let cuantas = $state(6);
+  let abriendo = $state<number | null>(null);
   let diaElegido = $state('');
   let fechaElegida = $state(hoyLocal());
   let agregando = $state(false);
@@ -55,6 +58,17 @@
   });
 
   const ej = (id: number) => catalogo.ejercicios.find((e) => e.id === id);
+
+  /** Músculos principales del día, en orden de aparición (los primeros marcan el énfasis). */
+  function musculosDe(d: DiaPlan): string {
+    const nombres = new Map(catalogo.musculos.map((m) => [m.id, m.nombre]));
+    const vistos: string[] = [];
+    for (const s of d.slots) {
+      const n = nombres.get(ej(s.ejercicio_id)?.musculo_id ?? -1);
+      if (n && !vistos.includes(n)) vistos.push(n);
+    }
+    return vistos.length > 4 ? `${vistos.slice(0, 4).join(' · ')} · +${vistos.length - 4}` : vistos.join(' · ');
+  }
   const esTiempo = (id: number) => ej(id)?.modalidad === 'Tiempo';
 
   onMount(async () => {
@@ -63,7 +77,7 @@
       borrador = guardado;
       anteriores = await cargarAnteriores(guardado.ejercicios.map((e) => e.ejercicio_id));
     }
-    historial = await cargarHistorial();
+    historial = await cargarHistorial(cuantas);
     listo = true;
   });
 
@@ -82,8 +96,30 @@
     borrador = armarBorrador(plan, dia, anteriores, fechaElegida);
   }
 
+  async function abrirSesion(id: number) {
+    if (borrador && !confirm('Tenés una sesión abierta. ¿Descartarla para abrir esta?')) return;
+    abriendo = id;
+    error = '';
+    aviso = '';
+    const b = await cargarSesion(id, plan);
+    abriendo = null;
+    if (!b) {
+      error = 'No se pudo abrir esa sesión.';
+      return;
+    }
+    anteriores = await cargarAnteriores(b.ejercicios.map((e) => e.ejercicio_id), id);
+    borrador = b;
+  }
+
+  async function verMas() {
+    cuantas += 10;
+    historial = await cargarHistorial(cuantas);
+  }
+
   function descartar() {
-    if (borrador && resumen(borrador).series > 0 && !confirm('¿Descartar la sesión? Se pierden las series cargadas.')) return;
+    if (borrador?.id !== undefined) {
+      if (!confirm('¿Salir sin guardar los cambios?')) return;
+    } else if (borrador && resumen(borrador).series > 0 && !confirm('¿Descartar la sesión? Se pierden las series cargadas.')) return;
     borrador = null;
     cambiando = null;
   }
@@ -98,9 +134,12 @@
       error = r.error;
       return;
     }
+    aviso = borrador.id !== undefined ? 'Cambios guardados.' : 'Sesión guardada.';
     borrador = null;
-    aviso = 'Sesión guardada.';
-    historial = await cargarHistorial();
+    historial = await cargarHistorial(cuantas);
+    // el botón de guardar queda abajo: volver arriba para que se vea el aviso
+    await tick();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function traerAnteriores(id: number) {
@@ -199,14 +238,21 @@
         }}
       />
     </label>
-    <label>
-      Día del plan
-      <select value={dia} onchange={(ev) => (diaElegido = ev.currentTarget.value)}>
-        {#each dias as d}
-          <option value={d.nombre}>{d.nombre}{d.nombre === diaSugerido ? (fechaElegida === hoy ? ' · toca hoy' : ' · toca ese día') : ''}</option>
-        {/each}
-      </select>
-    </label>
+    <div class="dias-plan" role="radiogroup" aria-label="Día del plan">
+      <span class="dim chico-txt">Día del plan</span>
+      {#each dias as d}
+        <button
+          class="diaop"
+          class:activo={d.nombre === dia}
+          role="radio"
+          aria-checked={d.nombre === dia}
+          onclick={() => (diaElegido = d.nombre)}
+        >
+          <b>{d.nombre}{d.nombre === diaSugerido ? (fechaElegida === hoy ? ' · toca hoy' : ' · toca ese día') : ''}</b>
+          <span>{musculosDe(d)}</span>
+        </button>
+      {/each}
+    </div>
     <button class="principal" onclick={empezar}>Empezar sesión</button>
   </section>
   {/if}
@@ -216,18 +262,27 @@
       <h2>Últimas sesiones</h2>
       <div class="lista">
         {#each historial as h}
-          <div class="item">
-            <span>{h.dia} <span class="dim">· {fechaCorta(h.fecha)}</span></span>
-            <span class="dim num">
-              {#if h.tipo === 'gimnasio'}{h.ejercicios} ejerc. · {h.series} series{:else}{h.minutos ?? '–'} min{h.kcal ? ` · ≈${Math.round(h.kcal)} kcal` : ''}{/if}
-            </span>
-          </div>
+          {#if h.tipo === 'gimnasio'}
+            <button class="item fila-hist" disabled={abriendo !== null} onclick={() => abrirSesion(h.id)}>
+              <span>{h.dia} <span class="dim">· {fechaCorta(h.fecha)}</span></span>
+              <span class="dim num">{abriendo === h.id ? 'abriendo…' : `${h.ejercicios} ejerc. · ${h.series} series ›`}</span>
+            </button>
+          {:else}
+            <div class="item">
+              <span>{h.dia} <span class="dim">· {fechaCorta(h.fecha)}</span></span>
+              <span class="dim num">{h.minutos ?? '–'} min{h.kcal ? ` · ≈${Math.round(h.kcal)} kcal` : ''}</span>
+            </div>
+          {/if}
         {/each}
       </div>
+      {#if historial.length >= cuantas}
+        <button class="chico" onclick={verMas}>Ver más</button>
+      {/if}
     </section>
   {/if}
 {:else}
   <header class="cab">
+    {#if borrador.id !== undefined}<div class="alerta chico-txt">Editando una sesión guardada</div>{/if}
     <input type="date" class="fecha" max={hoy} bind:value={borrador.fecha} aria-label="Fecha" />
     <h2 class="dia">{borrador.dia}</h2>
     <div class="dim">{musculosHoy.length ? musculosHoy.join(' · ') : 'Todavía sin series cargadas'}</div>
@@ -342,9 +397,9 @@
     <input class="u" type="text" bind:value={borrador.nota} placeholder="Comentarios sobre el entrenamiento" aria-label="Comentarios sobre el entrenamiento" />
     {#if error}<p class="error">{error}</p>{/if}
     <button class="principal" disabled={guardando} onclick={guardar}>
-      {guardando ? 'Guardando…' : `Guardar · ${total.series} series`}
+      {guardando ? 'Guardando…' : borrador.id !== undefined ? `Guardar cambios · ${total.series} series` : `Guardar · ${total.series} series`}
     </button>
-    <button class="enlace" onclick={descartar}>Descartar</button>
+    <button class="enlace" onclick={descartar}>{borrador.id !== undefined ? 'Salir sin guardar' : 'Descartar'}</button>
   </section>
 {/if}
 
@@ -402,6 +457,42 @@
   /* Sesión (cabecera) contra el primer ejercicio: línea más gruesa que entre ejercicios */
   .cab + .ej {
     border-top: var(--linea-n1-ancho) solid var(--linea-n1-color);
+  }
+  .dias-plan {
+    display: grid;
+    gap: 8px;
+  }
+  .diaop {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border-radius: var(--r-control);
+    padding: 12px 14px;
+    height: auto;
+  }
+  .diaop b {
+    display: block;
+    font-weight: 600;
+  }
+  .diaop span {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--text-dim);
+  }
+  .diaop.activo span {
+    color: var(--on-accent);
+  }
+  .fila-hist {
+    width: 100%;
+    background: transparent;
+    border-radius: 0;
+    text-align: left;
+    font-weight: 400;
+    color: var(--text);
+    padding: 10px 0;
+    min-height: 0;
   }
   .titulo {
     font-family: var(--font-title);
