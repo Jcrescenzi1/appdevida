@@ -221,6 +221,14 @@ export function semaforo(valor: number, m: Musculo): 'g' | 'y' | 'r' | 'n' {
   return 'r';
 }
 
+/** Estado de cobertura de un músculo: falta (bajo MV), ok (de MV a MRV), pasado (sobre MRV). 'n' = sin rangos. */
+export function estadoCobertura(valor: number, m: Musculo): 'falta' | 'ok' | 'pasado' | 'n' {
+  if (m.mv === null || m.mrv === null) return 'n';
+  if (valor > m.mrv) return 'pasado';
+  if (valor >= m.mv) return 'ok';
+  return 'falta';
+}
+
 // ---------- Estilos sugeridos ----------
 
 type EstiloBase = { nombre: Estilo; descripcion: string; spw: number; dias: { nombre: string; bolsas: string[] }[]; calendario: Record<number, string> };

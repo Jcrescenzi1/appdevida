@@ -1,5 +1,6 @@
 <script lang="ts">
   import { aNumero, aTexto } from '$lib/numeros';
+  import SelectorEjercicio from '$lib/SelectorEjercicio.svelte';
   import SubNav from '$lib/SubNav.svelte';
   import {
     APARATOS,
@@ -12,7 +13,7 @@
     frecuencia,
     guardarPlan,
     nuevoSlot,
-    semaforo,
+    estadoCobertura,
     seriesPorSemana,
     spwDe,
     type Catalogo,
@@ -43,6 +44,9 @@
   let estiloPendiente = $state<string | null>(null);
   let guardando = $state(false);
   let error = $state('');
+  let cobAbierta = $state(true);
+  let diasAbierto = $state(false);
+  let agregando = $state(false);
 
   const nombreEj = (id: number) => catalogo.ejercicios.find((e) => e.id === id)?.nombre ?? '?';
   const nombreMusculo = (id: number) => catalogo.musculos.find((m) => m.id === id)?.nombre ?? '?';
@@ -56,17 +60,23 @@
     borrador.estilo === 'Freestyle' ? [] : borrador.dias.filter((d) => frecuencia(borrador, d.nombre) === 0)
   );
 
-  // Ejercicios activos agrupados por músculo y tipo, para el selector
-  const grupos = $derived.by(() => {
-    const m = new Map<string, { etiqueta: string; items: { id: number; nombre: string }[] }>();
-    for (const e of catalogo.ejercicios) {
-      if (e.archivado) continue;
-      const clave = `${e.musculo_id}|${e.tipo}`;
-      if (!m.has(clave)) m.set(clave, { etiqueta: `${nombreMusculo(e.musculo_id)} · ${e.tipo}`, items: [] });
-      m.get(clave)!.items.push({ id: e.id, nombre: e.nombre });
-    }
-    return [...m.values()].sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es'));
+  // Cobertura proyectada: 100 % = todos los músculos con rango entre MV y MRV
+  const cobertura = $derived.by(() => {
+    const filas = catalogo.musculos
+      .filter((m) => m.mv !== null && m.mrv !== null)
+      .map((m) => {
+        const v = Math.round((semanal.get(m.id) ?? 0) * 10) / 10;
+        return { m, v, antes: Math.round((semanalActual.get(m.id) ?? 0) * 10) / 10, estado: estadoCobertura(v, m) };
+      });
+    const ok = filas.filter((f) => f.estado === 'ok').length;
+    return {
+      filas,
+      pct: filas.length ? Math.round((ok / filas.length) * 100) : 0,
+      faltan: filas.filter((f) => f.estado === 'falta').map((f) => f.m.nombre),
+      pasados: filas.filter((f) => f.estado === 'pasado').map((f) => f.m.nombre)
+    };
   });
+  const lista = (xs: string[]) => (xs.length > 3 ? `${xs.slice(0, 3).join(' · ')} · +${xs.length - 3}` : xs.join(' · '));
 
   function elegirEstilo(nombre: string) {
     if (borrador.estilo === nombre) return (estiloPendiente = null);
@@ -91,6 +101,7 @@
     while (borrador.dias.find((d) => d.nombre === `Día ${n}`)) n++;
     borrador.dias.push({ nombre: `Día ${n}`, slots: [] });
     diaActual = `Día ${n}`;
+    diasAbierto = false;
   }
 
   function renombrarDia(nuevo: string) {
@@ -125,9 +136,23 @@
     [dia.slots[i], dia.slots[j]] = [dia.slots[j], dia.slots[i]];
   }
 
-  function agregarEjercicio(valor: string) {
-    const e = catalogo.ejercicios.find((x) => x.id === Number(valor));
+  function agregarEjercicio(id: number) {
+    const e = catalogo.ejercicios.find((x) => x.id === id);
     if (e && dia) dia.slots.push(nuevoSlot(e));
+    agregando = false;
+  }
+
+  function elegirDia(nombre: string) {
+    diaActual = nombre;
+    diasAbierto = false;
+    agregando = false;
+  }
+
+  function terminarDia() {
+    agregando = false;
+    cobAbierta = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('.cuerpo')?.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function alternativas(ejercicioId: number): string[] {
@@ -250,21 +275,62 @@
         </section>
       {/if}
     {:else if paso === 3}
-      <div class="chips">
-        {#each borrador.dias as x}
-          <button class="chip" class:activo={x.nombre === diaActual} onclick={() => (diaActual = x.nombre)}>
-            {x.nombre} · {frecuencia(borrador, x.nombre)}×
-          </button>
-        {/each}
-        <button class="chip" onclick={agregarDia}>+ Día</button>
+      <section class="tarjeta cobertura">
+        <button class="cob-cab" onclick={() => (cobAbierta = !cobAbierta)} aria-expanded={cobAbierta}>
+          <span>Cobertura · <span class="num">{cobertura.pct}%</span></span>
+          <span class="dim">{cobAbierta ? '▴' : '▾'}</span>
+        </button>
+        <div class="barra" role="progressbar" aria-valuenow={cobertura.pct} aria-valuemin="0" aria-valuemax="100">
+          <i style="width: {cobertura.pct}%"></i>
+        </div>
+        {#if cobertura.faltan.length}<div class="chica"><span class="neg">Faltan:</span> {lista(cobertura.faltan)}</div>{/if}
+        {#if cobertura.pasados.length}<div class="chica"><span class="warn">Pasado:</span> {lista(cobertura.pasados)}</div>{/if}
+        {#if !cobertura.faltan.length && !cobertura.pasados.length && cobertura.filas.length}
+          <div class="chica pos">Todos los músculos cubiertos</div>
+        {/if}
+        {#if cobAbierta}
+          <div class="lista">
+            {#each cobertura.filas as f}
+              <div class="item">
+                <div>
+                  <div>{f.m.nombre}</div>
+                  <div class="dim chica num">{f.m.mv}–{f.m.mrv}</div>
+                </div>
+                <span class="num {f.estado === 'ok' ? 'pos' : f.estado === 'falta' ? 'neg' : 'warn'}">
+                  {f.v}<span class="dim chica">{actual && f.v !== f.antes ? ` ${f.v > f.antes ? '+' : ''}${Math.round((f.v - f.antes) * 10) / 10}` : ''}</span>
+                </span>
+              </div>
+            {/each}
+          </div>
+          <p class="dim chica">Directas ×1 · secundarias × su factor · multiplicadas por los días por semana.</p>
+        {/if}
+      </section>
+
+      <div class="dias">
+        <button class="dia-sel" onclick={() => (diasAbierto = !diasAbierto)} aria-expanded={diasAbierto}>
+          <span>{dia ? `${dia.nombre} · ${frecuencia(borrador, dia.nombre)}×` : 'Elegí un día'}</span>
+          <span class="dim">{diasAbierto ? '▴' : '▾'}</span>
+        </button>
+        {#if diasAbierto}
+          <div class="dia-panel">
+            {#each borrador.dias as x}
+              <button class="dia-op" class:sel={x.nombre === diaActual} onclick={() => elegirDia(x.nombre)}>
+                <span>{x.nombre} · {frecuencia(borrador, x.nombre)}×</span>
+                <span class="dim chica">{x.slots.length ? `${x.slots.length} ejerc.` : 'vacío'}</span>
+              </button>
+            {/each}
+            <button class="dia-op" onclick={agregarDia}><span>+ Agregar día</span></button>
+            {#if dia}
+              <div class="fila dia-edit">
+                <input value={diaActual} onchange={(e) => renombrarDia(e.currentTarget.value)} aria-label="Nombre del día" />
+                <button class="chico" onclick={eliminarDia}>Eliminar día</button>
+              </div>
+            {/if}
+          </div>
+        {/if}
       </div>
 
       {#if dia}
-        <div class="fila">
-          <input value={diaActual} onchange={(e) => renombrarDia(e.currentTarget.value)} aria-label="Nombre del día" />
-          <button class="chico" onclick={eliminarDia}>Eliminar día</button>
-        </div>
-
         {#if !dia.slots.length}<p class="dim">Día vacío. Agregá ejercicios abajo.</p>{/if}
 
         {#each dia.slots as s, i (i + '-' + s.ejercicio_id)}
@@ -324,37 +390,15 @@
           </section>
         {/each}
 
-        <select
-          value=""
-          onchange={(e) => {
-            agregarEjercicio(e.currentTarget.value);
-            e.currentTarget.value = '';
-          }}
-        >
-          <option value="">+ Agregar ejercicio…</option>
-          {#each grupos as g}
-            <optgroup label={g.etiqueta}>
-              {#each g.items as it}<option value={it.id}>{it.nombre}</option>{/each}
-            </optgroup>
-          {/each}
-        </select>
+        {#if agregando}
+          <SelectorEjercicio {catalogo} alElegir={agregarEjercicio} />
+        {/if}
+        <div class="fila">
+          <button class="chico" onclick={() => (agregando = !agregando)}>{agregando ? 'Cancelar' : '+ Agregar ejercicio'}</button>
+          <button class="chico" onclick={terminarDia}>Listo con este día</button>
+        </div>
       {/if}
 
-      <section class="tarjeta">
-        <h2>Cobertura proyectada</h2>
-        {#each catalogo.musculos.filter((m) => m.mev !== null) as m}
-          {@const v = Math.round((semanal.get(m.id) ?? 0) * 10) / 10}
-          {@const antes = Math.round((semanalActual.get(m.id) ?? 0) * 10) / 10}
-          <div class="fila">
-            <span>{m.nombre}</span>
-            <span class="num {semaforo(v, m) === 'g' ? 'pos' : semaforo(v, m) === 'y' ? 'warn' : 'neg'}">
-              {v}
-              <span class="dim chica">({m.mev}–{m.mrv}){actual && v !== antes ? ` ${v > antes ? '+' : ''}${Math.round((v - antes) * 10) / 10}` : ''}</span>
-            </span>
-          </div>
-        {/each}
-        <p class="dim chica">Directas ×1 · secundarias × su factor · multiplicadas por los días por semana.</p>
-      </section>
     {/if}
 
     <section class="tarjeta" style={cambios.length ? 'border-left: 3px solid var(--warn)' : ''}>
@@ -458,22 +502,6 @@
     display: grid;
     gap: 10px;
   }
-  .chips {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .chip {
-    min-height: 36px;
-    padding: 6px 12px;
-    border-radius: var(--r-pildora);
-    font-size: 0.85rem;
-  }
-  .chip.activo {
-    background: var(--accent);
-    color: var(--on-accent);
-    border-color: var(--accent);
-  }
   .titulo {
     font-family: var(--font-title);
     font-size: 1.15rem;
@@ -500,6 +528,71 @@
   }
   .contador span {
     color: var(--text);
+  }
+  .cobertura {
+    gap: 8px;
+  }
+  .cob-cab {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: none;
+    border-radius: 0;
+    padding: 0;
+    min-height: 34px;
+    font-family: var(--font-title);
+    font-size: 1.15rem;
+    text-transform: var(--titulo-mayus);
+    letter-spacing: var(--titulo-espaciado);
+  }
+  .barra {
+    height: 8px;
+    background: var(--surface-2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .barra i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .dias {
+    display: grid;
+    gap: 0;
+  }
+  .dia-sel,
+  .dia-op {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+  }
+  .dia-sel {
+    border-radius: var(--r-control);
+    min-height: 48px;
+  }
+  .dia-panel {
+    background: var(--surface);
+    border: 1px solid var(--linea);
+    border-radius: var(--r-control);
+    margin-top: 6px;
+    padding: 4px 12px 10px;
+  }
+  .dia-op {
+    background: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--linea);
+    padding: 8px 0;
+    width: 100%;
+    font-weight: 400;
+  }
+  .dia-op.sel {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .dia-edit {
+    margin-top: 10px;
   }
   .slot {
     gap: 10px;

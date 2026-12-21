@@ -1,11 +1,24 @@
 <script lang="ts">
   import Cabecera from '$lib/Cabecera.svelte';
   import SubNav from '$lib/SubNav.svelte';
+  import GraficoSueno from '$lib/GraficoSueno.svelte';
+  import Iconos from '$lib/Iconos.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { auth } from '$lib/sesion.svelte';
   import { hoyLocal, haceDias, minutosEntre, formatoDuracion, horaLocal, fechaCorta } from '$lib/fechas';
-  import { aMin, desvio, horasEntre, minDelDia, textoDesvioHora, textoDesvioDuracion } from '$lib/sueno';
+  import {
+    aMin,
+    desvio,
+    hhmm,
+    horasEntre,
+    media,
+    minDelDia,
+    puntajeHoras,
+    textoDesvioHora,
+    textoDesvioDuracion
+  } from '$lib/sueno';
+  import { periodos, NOMBRE_GRAN, type Gran } from '$lib/sueno-periodos';
   import {
     leerCsv,
     interpretar,
@@ -22,7 +35,28 @@
   let fecha = $state(hoyLocal());
   let acostarse = $state('00:00');
   let levantarse = $state('08:00');
-  let registros = $state<Registro[]>([]);
+  let registros = $state<Registro[]>([]); // todo el historial, lo más nuevo primero
+  const GRANS: Gran[] = ['d', 's', 'm', 't', 'a'];
+  function leer<T extends string>(clave: string, validos: readonly T[], def: T): T {
+    try {
+      const v = localStorage.getItem(clave);
+      return (validos as readonly string[]).includes(v ?? '') ? (v as T) : def;
+    } catch {
+      return def;
+    }
+  }
+  let metrica = $state<'p' | 'h'>(leer('sueno_metrica', ['p', 'h'], 'p'));
+  let gran = $state<Gran>(leer('sueno_gran', GRANS, 's'));
+  let offsets = $state<Record<Gran, number>>({ d: 0, s: 0, m: 0, t: 0, a: 0 });
+  let cuantas = $state(10);
+  $effect(() => {
+    try {
+      localStorage.setItem('sueno_metrica', metrica);
+      localStorage.setItem('sueno_gran', gran);
+    } catch {
+      // sin almacenamiento: se usa el valor por defecto la próxima vez
+    }
+  });
   let metaHoras = $state(8);
   let metaAco = $state(''); // "HH:MM" o '' si todavía no la definiste
   let metaLev = $state('');
@@ -41,9 +75,10 @@
   let resultadoImp = $state('');
   let siestasCand = $state<FilaImport[]>([]);
 
-  const duraciones = $derived(registros.map((r) => minutosEntre(r.acostarse, r.levantarse)));
-  // Noches: se descartan las siestas y los tramos de un mismo día de despertar se suman.
-  const noches = $derived.by(() => {
+  const hoy = hoyLocal();
+  const desde30 = haceDias(29);
+  // Noches por día de despertar: se descartan las siestas y los tramos de una noche cortada se suman.
+  const nochesPorDia = $derived.by(() => {
     const m = new Map<string, { aco: string; lev: string; min: number }>();
     for (const r of registros) {
       if (r.es_siesta) continue;
@@ -56,9 +91,10 @@
         g.min += d;
       }
     }
-    return [...m.values()];
+    return m;
   });
-  const siestas = $derived(registros.filter((r) => r.es_siesta));
+  const noches = $derived([...nochesPorDia.entries()].filter(([f]) => f >= desde30).map(([, n]) => n));
+  const siestas = $derived(registros.filter((r) => r.es_siesta && r.fecha_despertar >= desde30));
   const promSiesta = $derived(
     siestas.length
       ? Math.round(siestas.reduce((a, r) => a + minutosEntre(r.acostarse, r.levantarse), 0) / siestas.length)
@@ -83,16 +119,55 @@
   const colorDesv = (min: number) => (Math.abs(min) <= TOLERANCIA ? 'pos' : Math.abs(min) <= 60 ? 'warn' : 'neg');
   const difHoras = $derived(promedio - metaHoras * 60);
 
-  async function cargar() {
-    const [{ data: filas }, { data: cfg }] = await Promise.all([
-      supabase
+  // Resumen (promedio de 30 días)
+  const proHoras = $derived(media(noches.map((n) => n.min)));
+  const proPuntaje = $derived(media(noches.map((n) => puntajeHoras(n.min))));
+  // Semáforo: el mismo corte que en Inicio (80 y 60)
+  const semaforo = (p: number | null) => (p === null ? 'dim' : p >= 80 ? 'pos' : p >= 60 ? 'warn' : 'neg');
+  const colPuntaje = $derived(semaforo(proPuntaje));
+  const colHoras = $derived(semaforo(proHoras === null ? null : puntajeHoras(Math.round(proHoras))));
+  // La hora de acostarse cruza la medianoche: se mide desde las 18:00 para que el promedio tenga sentido.
+  const proAco = $derived.by(() => {
+    const m = media(noches.map((n) => (minDelDia(n.aco) - 1080 + 1440) % 1440));
+    return m === null ? null : hhmm(m + 1080);
+  });
+
+  // Evolución por período
+  const per = $derived(periodos(nochesPorDia, gran, hoy, offsets[gran]));
+  const rango = $derived(
+    !per.items.length
+      ? ''
+      : per.offset === 0
+        ? `${gran === 's' ? 'Últimas' : 'Últimos'} ${per.items.length} ${NOMBRE_GRAN[gran]}`
+        : `${per.items[0].etiqueta} – ${per.items[per.items.length - 1].etiqueta}`
+  );
+  function mover(d: number) {
+    offsets[gran] = Math.max(0, Math.min(per.maxOffset, per.offset + d));
+  }
+  const recientes = $derived(registros.slice(0, cuantas));
+
+  async function traerRegistros(): Promise<Registro[]> {
+    const out: Registro[] = [];
+    for (let desde = 0; ; desde += 1000) {
+      const { data, error: err } = await supabase
         .from('sueno_registro')
         .select('id, fecha_despertar, acostarse, levantarse, es_siesta')
-        .gte('fecha_despertar', haceDias(29))
-        .order('fecha_despertar', { ascending: false }),
+        .order('fecha_despertar', { ascending: false })
+        .order('acostarse', { ascending: false })
+        .range(desde, desde + 999);
+      if (err || !data) break;
+      out.push(...data);
+      if (data.length < 1000) break;
+    }
+    return out;
+  }
+
+  async function cargar() {
+    const [filas, { data: cfg }] = await Promise.all([
+      traerRegistros(),
       supabase.from('config').select('meta_sueno_horas, meta_sueno_acostarse, meta_sueno_levantarse').maybeSingle()
     ]);
-    registros = filas ?? [];
+    registros = filas;
     if (cfg) {
       metaHoras = Number(cfg.meta_sueno_horas);
       metaAco = cfg.meta_sueno_acostarse?.slice(0, 5) ?? '';
@@ -294,7 +369,6 @@
     </label>
     {#if error}<p class="error">{error}</p>{/if}
     <button class="principal" disabled={guardando}>Guardar</button>
-    <button type="button" class="chico" onclick={() => (vista = 'importar')}>Importar histórico (CSV)</button>
     <button type="button" class="chico" onclick={() => (vista = 'inicio')}>Cancelar</button>
   </form>
   {:else if vista === 'importar'}
@@ -346,33 +420,93 @@
           {importando ? 'Importando…' : `Importar ${nuevas.length}`}
         </button>
       {/if}
-      <button type="button" class="chico" onclick={() => (vista = 'horas')}>Volver</button>
+      <button type="button" class="chico" onclick={() => (vista = 'inicio')}>Volver</button>
     </section>
   {:else}
-  <section class="tarjeta">
-    <div class="fila">
-      <button class="principal" onclick={() => (vista = 'horas')}>Cargar horas</button>
-    </div>
-    {#if !hayMeta}<p class="dim chica">Todavía no definiste tu meta: cargala en Meta.</p>{/if}
-  </section>
+  <div class="acciones">
+    <button class="principal con-icono" onclick={() => (vista = 'horas')}>
+      <Iconos nombre="mas" tam={18} />
+      Registrar sueño
+    </button>
+    <button class="con-icono" onclick={() => (vista = 'importar')} aria-label="Importar histórico de sueño">
+      <Iconos nombre="descarga" tam={18} />
+      Importar
+    </button>
+  </div>
+  {#if !hayMeta}<p class="dim chica">Todavía no definiste tu meta: cargala en Meta.</p>{/if}
 
-  <section class="tarjeta resumen">
-    <div class="fila">
+  <div class="analisis">
+    <h2 class="titulo-seccion">Análisis del sueño</h2>
+    <SubNav
+      compacto
+      opciones={[
+        { id: 'p', etiqueta: 'Puntaje' },
+        { id: 'h', etiqueta: 'Horas' }
+      ]}
+      bind:valor={metrica}
+    />
+
+  <section class="tarjeta resumen centro">
+    <div class="dim">{metrica === 'p' ? 'Puntaje de sueño' : 'Horas dormidas'} · promedio 30 días</div>
+    <div class="gigante {metrica === 'p' ? colPuntaje : colHoras}" class:medio={metrica === 'h'}>
+      {#if metrica === 'p'}
+        {proPuntaje === null ? '—' : Math.round(proPuntaje)}
+      {:else}
+        {proHoras === null ? '—' : formatoDuracion(Math.round(proHoras))}
+      {/if}
+    </div>
+    <div class="trio">
       <div>
-        <div class="dim">Promedio 30 días</div>
-        <div class="grande">{noches.length ? formatoDuracion(promedio) : '—'}</div>
+        <span class="dim chica">{metrica === 'p' ? 'Horas' : 'Puntaje'}</span>
+        <span class="num {metrica === 'p' ? colHoras : colPuntaje}">
+          {#if metrica === 'p'}
+            {proHoras === null ? '—' : formatoDuracion(Math.round(proHoras))}
+          {:else}
+            {proPuntaje === null ? '—' : Math.round(proPuntaje)}
+          {/if}
+        </span>
       </div>
       <div>
-        <div class="dim">Noches en meta ({metaHoras} h)</div>
-        <div class="grande {pctEnMeta >= 80 ? 'pos' : pctEnMeta >= 60 ? 'warn' : 'neg'}">
-          {noches.length ? `${pctEnMeta}%` : '—'}
-        </div>
+        <span class="dim chica">Acostarse</span>
+        <span class="num">{proAco ?? '—'}</span>
+      </div>
+      <div>
+        <span class="dim chica">En meta</span>
+        <span class="num {pctEnMeta >= 80 ? 'pos' : pctEnMeta >= 60 ? 'warn' : 'neg'}">{noches.length ? `${pctEnMeta}%` : '—'}</span>
       </div>
     </div>
     {#if siestas.length}
       <p class="dim chica">Siestas (30 días): {siestas.length} · promedio {formatoDuracion(promSiesta)}</p>
     {/if}
   </section>
+
+  <section class="tarjeta">
+    <h2>Evolución · {metrica === 'p' ? 'puntaje' : 'horas dormidas'}</h2>
+    {#if per.items.length}
+      <SubNav
+        compacto
+        opciones={[
+          { id: 'd', etiqueta: 'D', nombre: 'Días' },
+          { id: 's', etiqueta: 'S', nombre: 'Semanas' },
+          { id: 'm', etiqueta: 'M', nombre: 'Meses' },
+          { id: 't', etiqueta: 'T', nombre: 'Trimestres' },
+          { id: 'a', etiqueta: 'A', nombre: 'Años' }
+        ]}
+        bind:valor={gran}
+      />
+      <div class="navper">
+        <button class="chico" aria-label="Períodos anteriores" disabled={per.offset >= per.maxOffset} onclick={() => mover(1)}>‹</button>
+        <span class="dim chica">{rango}</span>
+        <button class="chico" aria-label="Períodos siguientes" disabled={per.offset <= 0} onclick={() => mover(-1)}>›</button>
+      </div>
+      <GraficoSueno items={per.items} modo={metrica} />
+      <p class="dim chica">No se evalúan períodos con menos del 50% de los datos</p>
+    {:else}
+      <p class="dim">Todavía no cargaste ninguna noche.</p>
+    {/if}
+  </section>
+
+  </div>
 
   {#if hayMeta && noches.length}
     <section class="tarjeta">
@@ -402,21 +536,81 @@
       <p class="dim">Todavía no cargaste ninguna.</p>
     {:else}
       <div class="lista">
-        {#each registros as r, i}
-          {@const dur = duraciones[i]}
+        {#each recientes as r}
+          {@const dur = minutosEntre(r.acostarse, r.levantarse)}
           <div class="item">
             <div>
               <div>{fechaCorta(r.fecha_despertar)}{r.es_siesta ? ' · siesta' : ''}</div>
               <div class="dim num">{horaLocal(r.acostarse)} → {horaLocal(r.levantarse)}</div>
             </div>
             <div class="num {r.es_siesta ? 'dim' : dur >= metaHoras * 60 ? 'pos' : dur >= (metaHoras - 1) * 60 ? 'warn' : 'neg'}">
-              {formatoDuracion(dur)}
+              {metrica === 'p' && !r.es_siesta ? `${puntajeHoras(dur)} · ` : ''}{formatoDuracion(dur)}
             </div>
             <button class="chico" onclick={() => borrar(r.id)} aria-label="Borrar">×</button>
           </div>
         {/each}
       </div>
+      {#if registros.length > cuantas}
+        <button class="chico" onclick={() => (cuantas += 10)}>Ver más</button>
+      {/if}
     {/if}
   </section>
   {/if}
 </main>
+
+<style>
+  .acciones {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 10px;
+  }
+  .con-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  /* Corte grueso entre lo que se hace (cargar, navegar) y lo que se muestra (análisis) */
+  .analisis {
+    border-top: var(--linea-n1-ancho) solid var(--linea-n1-color);
+    padding-top: 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .titulo-seccion {
+    font-size: 1.75rem;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .centro {
+    text-align: center;
+    justify-items: center;
+  }
+  .gigante {
+    font-family: var(--font-num);
+    font-size: 3.4rem;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: var(--num-variante);
+  }
+  .gigante.medio {
+    font-size: 2.4rem;
+  }
+  .trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  .trio > div {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+  }
+  .navper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+</style>

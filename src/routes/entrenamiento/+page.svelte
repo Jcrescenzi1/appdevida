@@ -150,7 +150,7 @@
       </section>
     {/if}
   {:else if seccion === 'sesion'}
-    <SesionEntreno {catalogo} {plan} />
+    <SesionEntreno {catalogo} {plan} irAPlan={() => (seccion = 'plan')} />
   {:else}
     <Cobertura {catalogo} />
   {/if}

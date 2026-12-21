@@ -60,13 +60,12 @@
       supabase.from('sueno_registro').select('fecha_despertar, acostarse, levantarse, es_siesta').gte('fecha_despertar', desde),
       supabase.from('dieta_dia').select('estado').gte('fecha', haceDias(29)),
       supabase.from('pesaje').select('kg').order('fecha', { ascending: false }).limit(1),
-      supabase.from('config').select('meta_sueno_horas, meta_sueno_acostarse').maybeSingle(),
+      supabase.from('config').select('meta_sueno_horas').maybeSingle(),
       supabase.from('sesion').select('fecha, tipo').gte('fecha', desde),
       cargarPlan()
     ]);
 
     const metaMin = cfg ? Number(cfg.meta_sueno_horas) * 60 : 480;
-    const metaAco = cfg?.meta_sueno_acostarse?.slice(0, 5) ?? '';
 
     const noches = agruparNoches((sueno ?? []) as Reg[]);
     const sesiones = new Map<string, Sesiones>();
@@ -77,7 +76,7 @@
       sesiones.set(s.fecha, g);
     }
     const fechas = Array.from({ length: DIAS + EXTRA }, (_, i) => haceDias(DIAS + EXTRA - 1 - i));
-    dias = calcularDias({ fechas, noches, sesiones, metaMin, metaAco, plan, hoy: hoyLocal() });
+    dias = calcularDias({ fechas, noches, sesiones, plan, hoy: hoyLocal() });
 
     // Noches en meta (30 días), sin siestas y con noches cortadas sumadas
     const ult30 = [...noches.entries()].filter(([f]) => f >= haceDias(29));

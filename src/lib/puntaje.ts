@@ -1,15 +1,11 @@
-import { aMin, desvio, minDelDia } from './sueno';
+import { puntajeHoras } from './sueno';
 import { diaDeFecha } from './entreno';
 import type { Plan } from './plan';
 
-/** Margen de la hora de acostarse para considerarla "en horario". */
-export const TOLERANCIA_ACOSTARSE = 30;
 /** Cuánto suma el cardio cuando no hubo sesión de gimnasio. */
 export const BONUS_CARDIO = 15;
 /** Puntos de entrenamiento en un día de descanso. */
 export const PUNTOS_DESCANSO = 75;
-/** Puntos que se pierden por cada hora que falta para la meta de sueño (6 h con meta de 8 h = 50). */
-export const PENALIDAD_POR_HORA = 25;
 
 export type Reg = { fecha_despertar: string; acostarse: string; levantarse: string; es_siesta: boolean };
 export type Noche = { min: number; aco: string };
@@ -32,15 +28,6 @@ export function agruparNoches(rs: Reg[]): Map<string, Noche> {
   return m;
 }
 
-/** 100 si cumplís las horas y te acostás en horario; 75 si cumplís las horas pero fuera de horario; baja 25 por hora faltante. */
-export function puntajeSueno(minDormidos: number, metaMin: number, metaAco: string, acostarse: string): number {
-  const faltanH = Math.max(0, (metaMin - minDormidos) / 60);
-  const porHoras = Math.max(0, Math.min(100, 100 - PENALIDAD_POR_HORA * faltanH));
-  const enHorario =
-    metaAco === '' || Math.abs(desvio(minDelDia(acostarse), aMin(metaAco))) <= TOLERANCIA_ACOSTARSE;
-  return Math.round(Math.min(porHoras, enHorario ? 100 : 75));
-}
-
 /** Gimnasio = 100. Sin gimnasio: descanso 75, día de plan sin hacer 0. El cardio suma un poco sin llegar a 100. */
 export function puntajeEntreno(gim: boolean, cardio: boolean, planificado: boolean): number {
   if (gim) return 100;
@@ -52,8 +39,6 @@ export type Entrada = {
   fechas: string[];
   noches: Map<string, Noche>;
   sesiones: Map<string, Sesiones>;
-  metaMin: number;
-  metaAco: string;
   plan: Plan | null;
   hoy: string;
 };
@@ -63,7 +48,7 @@ export function calcularDias(e: Entrada): DiaPuntaje[] {
   const primera = e.plan?.versiones.map((v) => v.fecha).sort()[0] ?? null;
   return e.fechas.map((fecha) => {
     const n = e.noches.get(fecha);
-    const sueno = n ? puntajeSueno(n.min, e.metaMin, e.metaAco, n.aco) : null;
+    const sueno = n ? puntajeHoras(n.min) : null;
 
     let entreno: number | null = null;
     if (e.plan && primera && fecha >= primera) {

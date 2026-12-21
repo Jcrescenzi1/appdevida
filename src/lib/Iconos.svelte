@@ -1,5 +1,5 @@
 <script lang="ts">
-  let { nombre, tam = 18 }: { nombre: 'mancuerna' | 'luna' | 'plato'; tam?: number } = $props();
+  let { nombre, tam = 18 }: { nombre: 'mancuerna' | 'luna' | 'plato' | 'mas' | 'descarga'; tam?: number } = $props();
 </script>
 
 <svg
@@ -18,6 +18,10 @@
     <path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12" />
   {:else if nombre === 'luna'}
     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  {:else if nombre === 'mas'}
+    <path d="M12 5v14M5 12h14" />
+  {:else if nombre === 'descarga'}
+    <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
   {:else}
     <circle cx="12" cy="12" r="5" />
     <circle cx="12" cy="12" r="2" />

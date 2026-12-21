@@ -3,6 +3,7 @@
   import { fechaCorta, hoyLocal } from '$lib/fechas';
   import { aNumero, aTexto } from '$lib/numeros';
   import CardioForm from '$lib/CardioForm.svelte';
+  import SelectorEjercicio from '$lib/SelectorEjercicio.svelte';
   import SubNav from '$lib/SubNav.svelte';
   import type { Catalogo, DiaPlan, Plan } from '$lib/plan';
   import {
@@ -11,7 +12,6 @@
     cargarHistorial,
     cargarSesion,
     diaDeFecha,
-    ejerciciosAgrupados,
     guardarBorradorLocal,
     guardarSesion,
     leerBorradorLocal,
@@ -22,7 +22,7 @@
     type ResumenSesion
   } from '$lib/entreno';
 
-  let { catalogo, plan }: { catalogo: Catalogo; plan: Plan | null } = $props();
+  let { catalogo, plan, irAPlan }: { catalogo: Catalogo; plan: Plan | null; irAPlan?: () => void } = $props();
 
   let borrador = $state<Borrador | null>(null);
   let anteriores = $state<Anteriores>(new Map());
@@ -204,12 +204,7 @@
   }
 </script>
 
-{#if !plan || dias.length === 0}
-  <section class="tarjeta">
-    <h2>Sesión</h2>
-    <p class="dim">Todavía no hay plan. Armalo en Plan y la sesión se llena sola.</p>
-  </section>
-{:else if !borrador}
+{#if !borrador}
   <SubNav
     compacto
     opciones={[
@@ -221,6 +216,13 @@
 
   {#if modo === 'cardio'}
     <CardioForm alGuardar={async () => (historial = await cargarHistorial())} />
+  {:else if !plan || dias.length === 0}
+    <section class="tarjeta">
+      <h2>Sesión</h2>
+      <p class="dim">
+        Todavía no hay plan. Armalo en <button class="enlace" onclick={() => irAPlan?.()}>Plan</button> y la sesión se llena sola.
+      </p>
+    </section>
   {:else}
   <section class="tarjeta">
     <h2>Sesión</h2>
@@ -337,19 +339,7 @@
       {/if}
 
       {#if cambiando === i}
-        <label>
-          Cambiar por
-          <select onchange={(ev) => sustituir(i, Number(ev.currentTarget.value))}>
-            <option value="" selected disabled>Elegí un ejercicio</option>
-            {#each ejerciciosAgrupados(catalogo, ej(e.ejercicio_id)?.musculo_id) as g}
-              <optgroup label={g.musculo}>
-                {#each g.ejercicios as a}
-                  <option value={a.id}>{a.nombre} · {a.aparato}</option>
-                {/each}
-              </optgroup>
-            {/each}
-          </select>
-        </label>
+        <SelectorEjercicio {catalogo} musculoInicial={ej(e.ejercicio_id)?.musculo_id ?? null} alElegir={(id) => sustituir(i, id)} />
       {/if}
 
       <div class="acciones">
@@ -370,19 +360,7 @@
 
   <section class="ej">
     {#if agregando}
-      <label>
-        Agregar ejercicio
-        <select onchange={(ev) => agregar(Number(ev.currentTarget.value))}>
-          <option value="" selected disabled>Elegí un ejercicio</option>
-          {#each ejerciciosAgrupados(catalogo) as g}
-            <optgroup label={g.musculo}>
-              {#each g.ejercicios as a}
-                <option value={a.id}>{a.nombre} · {a.aparato}</option>
-              {/each}
-            </optgroup>
-          {/each}
-        </select>
-      </label>
+      <SelectorEjercicio {catalogo} alElegir={agregar} />
     {/if}
     <div class="acciones">
       <button class="acc fuerte" onclick={() => (agregando = !agregando)}>{agregando ? 'Cancelar' : '+ Agregar ejercicio'}</button>
@@ -404,6 +382,17 @@
 {/if}
 
 <style>
+  .enlace {
+    display: inline;
+    background: none;
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    font: inherit;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .cab {
     display: grid;
     gap: 4px;

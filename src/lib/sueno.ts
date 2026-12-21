@@ -52,3 +52,23 @@ export function textoDesvioDuracion(min: number): string {
   const t = a >= 60 ? `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ''}` : `${a} min`;
   return `${t} ${r > 0 ? 'más' : 'menos'}`;
 }
+
+/**
+ * Puntaje (0–100) de una noche según las horas dormidas. Base: consenso AASM/SRS y NSF (7 a 9 h recomendado).
+ * Dormir de más resta menos que dormir de menos; arriba de 11 h suele ser deuda de sueño que se está recuperando.
+ */
+export function puntajeHoras(min: number): number {
+  if (min >= 420 && min <= 540) return 100;
+  if (min > 540 && min <= 600) return 90;
+  if (min > 600 && min <= 660) return 80;
+  if (min > 660 && min <= 720) return 70;
+  if (min > 720) return 40;
+  if (min >= 360) return 60;
+  if (min >= 300) return 30;
+  return 0;
+}
+
+/** Promedio; null si no hay datos. */
+export function media(xs: number[]): number | null {
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+}

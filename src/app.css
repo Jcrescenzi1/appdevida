@@ -254,6 +254,9 @@ button:disabled {
   border-radius: var(--r-pildora);
   min-height: 40px;
   padding: 6px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-title);
   text-transform: var(--titulo-mayus);
   letter-spacing: var(--titulo-espaciado);
