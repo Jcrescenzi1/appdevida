@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { historialDe, marcaCantidad, marcasSerie } from './progresion';
   import { onMount, tick } from 'svelte';
   import { fechaCorta, hoyLocal } from '$lib/fechas';
   import { aNumero, aTexto } from '$lib/numeros';
@@ -107,7 +108,7 @@
       error = 'No se pudo abrir esa sesión.';
       return;
     }
-    anteriores = await cargarAnteriores(b.ejercicios.map((e) => e.ejercicio_id), id);
+    anteriores = await cargarAnteriores(b.ejercicios.map((e) => e.ejercicio_id));
     borrador = b;
   }
 
@@ -143,7 +144,6 @@
   }
 
   async function traerAnteriores(id: number) {
-    if (anteriores.has(id)) return;
     anteriores = new Map([...anteriores, ...(await cargarAnteriores([id]))]);
   }
 
@@ -158,7 +158,7 @@
     e.ejercicio_id = nuevoId;
     e.aparato = nuevo.aparato;
     e.estado = nuevoId === e.plan_ejercicio_id ? 'hecho' : 'sustituido';
-    e.series = seriesPara(slot?.series ?? e.series.length, slot?.reps ?? 10, 0, anteriores.get(nuevoId));
+    e.series = seriesPara(slot?.series ?? e.series.length, slot?.reps ?? 10, 0, historialDe(anteriores, nuevoId, nuevo.aparato, borrador.fecha, borrador.id));
     cambiando = null;
   }
 
@@ -174,7 +174,7 @@
       aparato: nuevo.aparato,
       estado: 'hecho',
       marcado: true,
-      series: seriesPara(3, 10, 0, anteriores.get(nuevoId))
+      series: seriesPara(3, 10, 0, historialDe(anteriores, nuevoId, nuevo.aparato, borrador.fecha, borrador.id))
     });
     agregando = false;
   }
@@ -196,12 +196,14 @@
     e.series[n].carga = aNumero(texto);
   }
 
-  function ultima(id: number): string {
-    const a = anteriores.get(id);
-    if (!a?.length) return 'sin historial';
-    const t = esTiempo(id);
-    return 'antes ' + a.map((s) => (t ? `${s.segundos ?? '–'} s` : `${aTexto(s.carga_kg) || 0}×${s.reps ?? '–'}`)).join(', ');
+  /** Línea de referencia del plan; el peso solo si es el mismo ejercicio y aparato del plan. */
+  function textoPlan(slot: { series: number; reps: number; peso_kg: number; aparato: string; ejercicio_id: number }, e: { ejercicio_id: number; aparato: string }) {
+    const base = `plan ${slot.series}×${slot.reps}`;
+    const mismo = slot.ejercicio_id === e.ejercicio_id && slot.aparato === e.aparato;
+    return mismo && slot.peso_kg ? `${base} · ${aTexto(slot.peso_kg)} kg` : base;
   }
+  const slotDe = (slotId: number | null) => plan?.dias.flatMap((d) => d.slots).find((s) => s.id === slotId);
+  const SIGNO = { '': '', sube: '▲', baja: '▼', pr: 'PR' } as const;
 </script>
 
 {#if !borrador}
@@ -294,6 +296,9 @@
   {#each borrador.ejercicios as e, i}
     {@const datos = ej(e.ejercicio_id)}
     {@const tiempo = esTiempo(e.ejercicio_id)}
+    {@const slot = slotDe(e.slot_id)}
+    {@const hist = historialDe(anteriores, e.ejercicio_id, e.aparato, borrador.fecha, borrador.id)}
+    {@const cantidad = marcaCantidad(e.series.length, hist, slot?.series)}
     <section class="ej" class:omitido={e.estado === 'omitido'}>
       <div class="encab">
         <button class="tilde" class:on={e.marcado} aria-pressed={e.marcado} aria-label="Marcar como hecho" disabled={e.estado === 'omitido'} onclick={() => (e.marcado = !e.marcado)}>
@@ -302,7 +307,7 @@
         <div>
         <div class="titulo">{i + 1}. {datos?.nombre ?? '?'}</div>
         <div class="dim chico-txt">
-          {e.aparato} · {ultima(e.ejercicio_id)}
+          {e.aparato}{#if slot} · <span class="plan">{textoPlan(slot, e)}</span>{/if}
           {#if e.slot_id === null} · <span class="alerta">fuera del plan</span>
           {:else if e.estado === 'sustituido'} · <span class="alerta">cambiado</span> (plan: {ej(e.plan_ejercicio_id)?.nombre ?? '?'})
           {/if}
@@ -313,24 +318,31 @@
       {#if e.estado !== 'omitido'}
         <div class="series">
           {#each e.series as s, n}
+            {@const m = marcasSerie(s, n, hist, e.slot_id !== null)}
             <div class="serie" class:uno={tiempo}>
-              <span class="num dim">{n + 1}</span>
+              <span class="num dim {cantidad}">{n + 1}</span>
               {#if tiempo}
-                <input class="u" type="number" inputmode="numeric" min="0" placeholder="seg" bind:value={s.seg} aria-label="Segundos" />
+                <div class="dato {m.seg}" data-signo={SIGNO[m.seg]}>
+                  <input class="u" type="number" inputmode="numeric" min="0" placeholder="seg" bind:value={s.seg} aria-label="Segundos" />
+                </div>
               {:else}
-                <input
-                  class="u"
-                  type="text"
-                  inputmode="decimal"
-                  placeholder="kg"
-                  value={aTexto(s.carga)}
-                  onchange={(ev) => {
-                    conCarga(e, n, ev.currentTarget.value);
-                    ev.currentTarget.value = aTexto(e.series[n].carga);
-                  }}
-                  aria-label="Carga en kg"
-                />
-                <input class="u" type="number" inputmode="numeric" min="0" placeholder="reps" bind:value={s.reps} aria-label="Repeticiones" />
+                <div class="dato {m.kg}" data-signo={SIGNO[m.kg]}>
+                  <input
+                    class="u"
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="kg"
+                    value={aTexto(s.carga)}
+                    onchange={(ev) => {
+                      conCarga(e, n, ev.currentTarget.value);
+                      ev.currentTarget.value = aTexto(e.series[n].carga);
+                    }}
+                    aria-label="Carga en kg"
+                  />
+                </div>
+                <div class="dato {m.reps}" data-signo={SIGNO[m.reps]}>
+                  <input class="u" type="number" inputmode="numeric" min="0" placeholder="reps" bind:value={s.reps} aria-label="Repeticiones" />
+                </div>
               {/if}
               <button class="x" onclick={() => e.series.splice(n, 1)} aria-label="Quitar serie">×</button>
             </div>
@@ -504,6 +516,52 @@
     grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 32px;
     gap: 16px;
     align-items: end;
+  }
+  .dato {
+    position: relative;
+    display: grid;
+  }
+  .dato .u {
+    width: 100%;
+  }
+  .dato::after {
+    content: attr(data-signo);
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    pointer-events: none;
+  }
+  .sube,
+  .dato.sube .u {
+    color: var(--pos);
+  }
+  .baja,
+  .dato.baja .u {
+    color: var(--warn);
+  }
+  .pr,
+  .dato.pr .u {
+    color: var(--pr);
+  }
+  .num.sube,
+  .num.baja {
+    font-weight: 700;
+  }
+  .num.sube {
+    color: var(--pos);
+  }
+  .num.baja {
+    color: var(--warn);
+  }
+  .dato.sube .u,
+  .dato.baja .u,
+  .dato.pr .u {
+    border-bottom: 2px solid currentColor;
+  }
+  .plan {
+    color: var(--text);
   }
   .serie.uno {
     grid-template-columns: 20px minmax(0, 1fr) 32px;

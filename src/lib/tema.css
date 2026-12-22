@@ -35,6 +35,7 @@
   --pos: #4fb3a0;
   --neg: #d9534f;
   --warn: #e0b341;
+  --pr: #b79cff; /* récord histórico */
 
   /* Pestaña activa de la navegación inferior */
   --nav-activa-bg: var(--accent);

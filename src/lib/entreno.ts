@@ -1,4 +1,6 @@
 import { supabase } from '$lib/supabase';
+import { clave, historialDe, type Anteriores, type Registro } from './progresion';
+export type { Anteriores } from './progresion';
 import { hoyLocal } from '$lib/fechas';
 import type { Catalogo, Plan } from '$lib/plan';
 
@@ -39,9 +41,6 @@ export type Borrador = {
   ejercicios: EjBorrador[];
 };
 
-type SerieAnterior = { reps: number | null; carga_kg: number | null; segundos: number | null };
-export type Anteriores = Map<number, SerieAnterior[]>;
-
 /** Día de la semana de una fecha AAAA-MM-DD con 1 = lunes … 7 = domingo. */
 export function diaSemanaDe(fecha: string): number {
   const [y, m, d] = fecha.split('-').map(Number);
@@ -58,56 +57,55 @@ export function serieConDatos(s: SerieBorrador): boolean {
   return s.reps !== null || s.carga !== null || s.seg !== null;
 }
 
-/** Para cada ejercicio, las series de la última vez que se hizo (reps y carga reales). */
-export async function cargarAnteriores(ejercicioIds: number[], excluirSesionId?: number): Promise<Anteriores> {
+/** Historial completo de esos ejercicios, separado por aparato y ordenado por fecha de entrenamiento. */
+export async function cargarAnteriores(ejercicioIds: number[]): Promise<Anteriores> {
   const out: Anteriores = new Map();
   if (!ejercicioIds.length) return out;
-  const { data: filas } = await supabase
-    .from('sesion_ejercicio')
-    .select('id, ejercicio_id, sesion_id')
-    .in('ejercicio_id', ejercicioIds)
-    .neq('estado', 'omitido')
-    .order('id', { ascending: false })
-    .limit(400);
-  const ultimo = new Map<number, number>(); // ejercicio_id -> sesion_ejercicio.id más reciente
-  for (const f of filas ?? []) {
-    if (f.sesion_id === excluirSesionId) continue; // al editar, no compararse contra la propia sesión
-    if (!ultimo.has(f.ejercicio_id)) ultimo.set(f.ejercicio_id, f.id);
+  const PAGINA = 1000;
+  for (let desde = 0; ; desde += PAGINA) {
+    const { data, error } = await supabase
+      .from('sesion_ejercicio')
+      .select('id, ejercicio_id, aparato, sesion_id, sesion!inner(fecha), serie(numero, reps, carga_kg, segundos)')
+      .in('ejercicio_id', ejercicioIds)
+      .neq('estado', 'omitido')
+      .order('id', { ascending: false })
+      .range(desde, desde + PAGINA - 1);
+    if (error) {
+      console.error('No se pudo leer el historial', error);
+      break;
+    }
+    for (const f of data ?? []) {
+      const series = [...(f.serie ?? [])]
+        .sort((x, y) => x.numero - y.numero)
+        .map((x) => ({ reps: x.reps, carga_kg: x.carga_kg === null ? null : Number(x.carga_kg), segundos: x.segundos }));
+      if (!series.length) continue;
+      const fecha = (f.sesion as unknown as { fecha: string }).fecha;
+      const k = clave(f.ejercicio_id, f.aparato ?? 'Otro');
+      if (!out.has(k)) out.set(k, []);
+      out.get(k)!.push({ fecha, sesion_id: f.sesion_id, series });
+    }
+    if ((data?.length ?? 0) < PAGINA) break;
   }
-  const ids = [...ultimo.values()];
-  if (!ids.length) return out;
-  const { data: series } = await supabase
-    .from('serie')
-    .select('sesion_ejercicio_id, numero, reps, carga_kg, segundos')
-    .in('sesion_ejercicio_id', ids)
-    .order('numero');
-  for (const [ej, seId] of ultimo) {
-    out.set(
-      ej,
-      (series ?? [])
-        .filter((s) => s.sesion_ejercicio_id === seId)
-        .map((s) => ({
-          reps: s.reps,
-          carga_kg: s.carga_kg === null ? null : Number(s.carga_kg),
-          segundos: s.segundos
-        }))
-    );
-  }
+  for (const lista of out.values()) lista.sort((x, y) => y.fecha.localeCompare(x.fecha) || y.sesion_id - x.sesion_id);
   return out;
 }
 
-/** Series de un ejercicio, prellenadas con lo de la última vez; si no hay, con lo que dice el plan. */
+/**
+ * Series de un ejercicio, prellenadas con lo de la última vez (cantidad, reps y carga);
+ * si no hay historial, con lo que dice el plan.
+ */
 export function seriesPara(
   planSeries: number,
   planReps: number,
   planPeso: number,
-  anteriores: SerieAnterior[] | undefined
+  historial: Registro[]
 ): SerieBorrador[] {
-  return Array.from({ length: Math.max(1, planSeries) }, (_, i) => {
+  const anteriores = historial[0]?.series;
+  return Array.from({ length: Math.max(1, anteriores?.length || planSeries) }, (_, i) => {
     const prev = anteriores?.length ? anteriores[Math.min(i, anteriores.length - 1)] : undefined;
     return {
-      reps: planReps,
-      carga: prev?.carga_kg ?? (planPeso || null),
+      reps: prev?.reps ?? planReps,
+      carga: prev ? prev.carga_kg : planPeso || null,
       seg: prev?.segundos ?? null,
       plan_reps: planReps,
       plan_carga: planPeso || null
@@ -132,7 +130,7 @@ export function armarBorrador(plan: Plan, dia: string, anteriores: Anteriores, f
       aparato: s.aparato,
       estado: 'hecho' as Estado,
       marcado: false,
-      series: seriesPara(s.series, s.reps, s.peso_kg, anteriores.get(s.ejercicio_id))
+      series: seriesPara(s.series, s.reps, s.peso_kg, historialDe(anteriores, s.ejercicio_id, s.aparato, fecha))
     }))
   };
 }
