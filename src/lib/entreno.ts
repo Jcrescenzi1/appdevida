@@ -1,4 +1,5 @@
 import { supabase } from '$lib/supabase';
+import { cumplimiento } from './cumplimiento';
 import { clave, historialDe, type Anteriores, type Registro } from './progresion';
 export type { Anteriores } from './progresion';
 import { hoyLocal } from '$lib/fechas';
@@ -24,6 +25,8 @@ export type EjBorrador = {
   estado: Estado;
   /** el ejercicio se hizo y se tildó: solo los tildados se cuentan y se guardan */
   marcado: boolean;
+  /** dos ejercicios con el mismo número van en superserie */
+  superserie?: number | null;
   series: SerieBorrador[];
 };
 
@@ -113,6 +116,37 @@ export function seriesPara(
   });
 }
 
+/**
+ * Precarga de un ejercicio con un aparato dado: lo de la última vez de esa combinación o, sin historial, el plan.
+ * El peso del plan solo vale para el mismo ejercicio y aparato del plan.
+ */
+export function precarga(
+  slot: { ejercicio_id: number; aparato: string; peso_kg: number; series: number; reps: number } | undefined,
+  ejercicioId: number,
+  aparato: string,
+  anteriores: Anteriores,
+  fecha: string,
+  sesionId?: number
+): SerieBorrador[] {
+  const mismo = slot && slot.ejercicio_id === ejercicioId && slot.aparato === aparato;
+  return seriesPara(slot?.series ?? 3, slot?.reps ?? 10, mismo ? slot.peso_kg : 0, historialDe(anteriores, ejercicioId, aparato, fecha, sesionId));
+}
+
+/** Recorta o completa (repitiendo la última) hasta tener n series. */
+export function ajustarCantidad(series: SerieBorrador[], n: number): SerieBorrador[] {
+  return Array.from({ length: n }, (_, i) => ({ ...series[Math.min(i, series.length - 1)] }));
+}
+
+/** En una superserie los dos ejercicios llevan la misma cantidad de series (la mayor). */
+function igualarSuperseries(ejercicios: EjBorrador[]): EjBorrador[] {
+  for (const e of ejercicios) {
+    if (!e.superserie) continue;
+    const n = Math.max(...ejercicios.filter((x) => x.superserie === e.superserie).map((x) => x.series.length));
+    if (e.series.length < n) e.series = ajustarCantidad(e.series, n);
+  }
+  return ejercicios;
+}
+
 /** Arma la sesión del día elegido, para la fecha indicada, con las series precargadas. */
 export function armarBorrador(plan: Plan, dia: string, anteriores: Anteriores, fecha: string = hoyLocal()): Borrador {
   const d = plan.dias.find((x) => x.nombre === dia) ?? plan.dias[0];
@@ -123,15 +157,16 @@ export function armarBorrador(plan: Plan, dia: string, anteriores: Anteriores, f
     plantilla_id: d?.id ?? null,
     dia: d?.nombre ?? dia,
     nota: '',
-    ejercicios: (d?.slots ?? []).map((s) => ({
+    ejercicios: igualarSuperseries((d?.slots ?? []).map((s) => ({
       slot_id: s.id ?? null,
       plan_ejercicio_id: s.ejercicio_id,
       ejercicio_id: s.ejercicio_id,
       aparato: s.aparato,
       estado: 'hecho' as Estado,
       marcado: false,
+      superserie: s.superserie,
       series: seriesPara(s.series, s.reps, s.peso_kg, historialDe(anteriores, s.ejercicio_id, s.aparato, fecha))
-    }))
+    })))
   };
 }
 
@@ -180,6 +215,7 @@ export async function guardarSesion(b: Borrador): Promise<{ id?: number; error?:
       slot_id: e.slot_id,
       ejercicio_id: e.ejercicio_id,
       aparato: e.aparato,
+      superserie: e.superserie ?? null,
       estado,
       motivo: null,
       series: hechas.map((s) => ({
@@ -225,10 +261,12 @@ export type ResumenSesion = {
   series: number;
   minutos: number | null;
   kcal: number | null;
+  /** % de lo planificado para ese día (solo gimnasio con plan) */
+  cumplimiento: number | null;
 };
 
 /** Últimas sesiones registradas (gimnasio y cardio). */
-export async function cargarHistorial(n = 6): Promise<ResumenSesion[]> {
+export async function cargarHistorial(catalogo: Catalogo, n = 6): Promise<ResumenSesion[]> {
   const { data: ses } = await supabase
     .from('sesion')
     .select('id, fecha, tipo, plantilla_id, actividad_id, duracion_min, kcal')
@@ -242,8 +280,8 @@ export async function cargarHistorial(n = 6): Promise<ResumenSesion[]> {
   const actividadIds = [...new Set(ses.map((s) => s.actividad_id).filter((x): x is number => x !== null))];
   const [{ data: ejs }, { data: pls }, { data: acts }] = await Promise.all([
     ids.length
-      ? supabase.from('sesion_ejercicio').select('id, sesion_id, estado').in('sesion_id', ids)
-      : Promise.resolve({ data: [] as { id: number; sesion_id: number; estado: string }[] }),
+      ? supabase.from('sesion_ejercicio').select('id, sesion_id, ejercicio_id, estado').in('sesion_id', ids)
+      : Promise.resolve({ data: [] as { id: number; sesion_id: number; ejercicio_id: number; estado: string }[] }),
     plantillaIds.length
       ? supabase.from('plantilla').select('id, nombre').in('id', plantillaIds)
       : Promise.resolve({ data: [] as { id: number; nombre: string }[] }),
@@ -251,12 +289,24 @@ export async function cargarHistorial(n = 6): Promise<ResumenSesion[]> {
       ? supabase.from('tipo_actividad').select('id, nombre').in('id', actividadIds)
       : Promise.resolve({ data: [] as { id: number; nombre: string }[] })
   ]);
+  // La base devuelve como máximo 1000 filas por pedido: con muchas sesiones hay que paginar
   const seIds = (ejs ?? []).map((e) => e.id);
-  const { data: series } = seIds.length
-    ? await supabase.from('serie').select('sesion_ejercicio_id').in('sesion_ejercicio_id', seIds).limit(5000)
-    : { data: [] as { sesion_ejercicio_id: number }[] };
+  const series: { sesion_ejercicio_id: number }[] = [];
+  for (let desde = 0; seIds.length; desde += 1000) {
+    const { data } = await supabase
+      .from('serie')
+      .select('sesion_ejercicio_id')
+      .in('sesion_ejercicio_id', seIds)
+      .order('id')
+      .range(desde, desde + 999);
+    series.push(...(data ?? []));
+    if ((data?.length ?? 0) < 1000) break;
+  }
+  const { data: planificados } = plantillaIds.length
+    ? await supabase.from('plantilla_ejercicio').select('plantilla_id, ejercicio_id, series').in('plantilla_id', plantillaIds)
+    : { data: [] as { plantilla_id: number; ejercicio_id: number | null; series: number | null }[] };
   const seriesPorSe = new Map<number, number>();
-  for (const s of series ?? []) seriesPorSe.set(s.sesion_ejercicio_id, (seriesPorSe.get(s.sesion_ejercicio_id) ?? 0) + 1);
+  for (const s of series) seriesPorSe.set(s.sesion_ejercicio_id, (seriesPorSe.get(s.sesion_ejercicio_id) ?? 0) + 1);
   return ses.map((s) => {
     const suyos = (ejs ?? []).filter((e) => e.sesion_id === s.id);
     const esGym = s.tipo === 'gimnasio';
@@ -270,7 +320,17 @@ export async function cargarHistorial(n = 6): Promise<ResumenSesion[]> {
       ejercicios: suyos.filter((e) => e.estado !== 'omitido').length,
       series: suyos.reduce((a, e) => a + (seriesPorSe.get(e.id) ?? 0), 0),
       minutos: s.duracion_min,
-      kcal: s.kcal === null ? null : Number(s.kcal)
+      kcal: s.kcal === null ? null : Number(s.kcal),
+      cumplimiento: esGym
+        ? cumplimiento(
+            (planificados ?? [])
+              .filter((p) => p.plantilla_id === s.plantilla_id && p.ejercicio_id !== null)
+              .map((p) => ({ ejercicio_id: p.ejercicio_id as number, series: p.series ?? 3 })),
+            suyos.filter((e) => e.estado !== 'omitido').map((e) => ({ ejercicio_id: e.ejercicio_id, series: seriesPorSe.get(e.id) ?? 0 })),
+            catalogo.ejercicios,
+            catalogo.secundarios
+          )
+        : null
     };
   });
 }
@@ -285,7 +345,7 @@ export async function cargarSesion(id: number, plan: Plan | null): Promise<Borra
   if (!ses || ses.tipo !== 'gimnasio') return null;
   const { data: ejs } = await supabase
     .from('sesion_ejercicio')
-    .select('id, orden, slot_id, ejercicio_id, aparato, estado')
+    .select('id, orden, slot_id, ejercicio_id, aparato, estado, superserie')
     .eq('sesion_id', id)
     .order('orden');
   const seIds = (ejs ?? []).map((e) => e.id);
@@ -315,6 +375,7 @@ export async function cargarSesion(id: number, plan: Plan | null): Promise<Borra
         plan_ejercicio_id: planEj,
         ejercicio_id: e.ejercicio_id,
         aparato: e.aparato ?? 'Otro',
+        superserie: e.superserie,
         estado: (e.estado === 'sustituido' ? 'sustituido' : e.estado === 'omitido' ? 'omitido' : 'hecho') as Estado,
         marcado: e.estado !== 'omitido' && propias.length > 0,
         series: propias.length
@@ -341,6 +402,7 @@ export function leerBorradorLocal(): Borrador | null {
     const b = JSON.parse(t) as Borrador;
     // un borrador guardado antes del tilde: lo que tenía datos se da por hecho
     for (const e of b.ejercicios) {
+      if (e.aparato === 'Polea') e.aparato = 'Máquina';
       if (typeof e.marcado !== 'boolean') e.marcado = e.estado !== 'omitido' && e.series.some(serieConDatos);
     }
     return b;

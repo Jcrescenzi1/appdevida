@@ -1,6 +1,6 @@
 import { supabase } from '$lib/supabase';
 
-export const APARATOS = ['Barra', 'Mancuerna', 'Máquina', 'Polea', 'Peso corporal', 'Banda elástica', 'Otro'] as const;
+export const APARATOS = ['Barra', 'Mancuerna', 'Máquina', 'Pesa rusa', 'Peso corporal', 'Banda elástica', 'Otro'] as const;
 export const ESTILOS = ['PPL', 'Upper-Lower', 'Full body', 'Freestyle'] as const;
 export type Estilo = (typeof ESTILOS)[number];
 
@@ -37,7 +37,7 @@ export type Catalogo = {
   secundarios: Secundario[];
 };
 
-export type SlotPlan = { id?: number; ejercicio_id: number; aparato: string; peso_kg: number; series: number; reps: number };
+export type SlotPlan = { id?: number; ejercicio_id: number; aparato: string; peso_kg: number; series: number; reps: number; superserie?: number | null };
 export type DiaPlan = { id?: number; nombre: string; slots: SlotPlan[] };
 
 export type Plan = {
@@ -109,7 +109,7 @@ export async function cargarPlan(): Promise<Plan | null> {
     ids.length
       ? supabase
           .from('plantilla_ejercicio')
-          .select('id, plantilla_id, orden, ejercicio_id, aparato, peso_kg, series, reps')
+          .select('id, plantilla_id, orden, ejercicio_id, aparato, peso_kg, series, reps, superserie')
           .in('plantilla_id', ids)
           .order('orden')
       : Promise.resolve({ data: [] as never[] }),
@@ -127,7 +127,8 @@ export async function cargarPlan(): Promise<Plan | null> {
         aparato: s.aparato ?? 'Otro',
         peso_kg: Number(s.peso_kg ?? 0),
         series: s.series ?? 3,
-        reps: s.reps ?? 10
+        reps: s.reps ?? 10,
+        superserie: s.superserie
       }))
   }));
 
@@ -337,6 +338,11 @@ export const UMBRAL_ORDEN = 2;
 
 export type Cambio = { texto: string; menor: boolean };
 
+/** El otro ejercicio de la superserie, si el slot está en una. */
+export function companero(dia: DiaPlan, slot: SlotPlan): SlotPlan | undefined {
+  return slot.superserie ? dia.slots.find((x) => x !== slot && x.superserie === slot.superserie) : undefined;
+}
+
 /** Lista de cambios entre dos versiones del plan; "menor" = se puede guardar sin crear versión nueva. */
 function listarCambios(a: Plan | null, b: Plan, nombreEj: (id: number) => string): Cambio[] {
   const o: Cambio[] = [];
@@ -379,6 +385,9 @@ function listarCambios(a: Plan | null, b: Plan, nombreEj: (id: number) => string
       if (j < 0) return void plan(`${db.nombre} · quitado ${n}`);
       const t = db.slots[j];
       if (t.series !== s.series) plan(`${db.nombre} · ${n}: ${s.series}→${t.series} series`);
+      const ca = companero(da, s)?.ejercicio_id;
+      const cb = companero(db, t)?.ejercicio_id;
+      if (ca !== cb) plan(`${db.nombre} · ${n}: ${cb ? `superserie con ${nombreEj(cb)}` : 'sale de la superserie'}`);
       if (t.reps !== s.reps) plan(`${db.nombre} · ${n}: ${s.reps}→${t.reps} reps`);
       if (t.peso_kg !== s.peso_kg) plan(`${db.nombre} · ${n}: ${s.peso_kg}→${t.peso_kg} kg`);
       if (t.aparato !== s.aparato) o.push({ texto: `${db.nombre} · ${n}: aparato ${s.aparato}→${t.aparato}`, menor: true });

@@ -6,8 +6,9 @@
   import CardioForm from '$lib/CardioForm.svelte';
   import SelectorEjercicio from '$lib/SelectorEjercicio.svelte';
   import SubNav from '$lib/SubNav.svelte';
-  import type { Catalogo, DiaPlan, Plan } from '$lib/plan';
+  import { APARATOS, type Catalogo, type DiaPlan, type Plan } from '$lib/plan';
   import {
+    ajustarCantidad,
     armarBorrador,
     cargarAnteriores,
     cargarHistorial,
@@ -16,10 +17,12 @@
     guardarBorradorLocal,
     guardarSesion,
     leerBorradorLocal,
+    precarga,
     resumen,
     seriesPara,
     type Anteriores,
     type Borrador,
+    type EjBorrador,
     type ResumenSesion
   } from '$lib/entreno';
 
@@ -35,6 +38,7 @@
   let agregando = $state(false);
   let modo = $state<'gimnasio' | 'cardio'>('gimnasio');
   let cambiando = $state<number | null>(null); // índice del ejercicio que se está cambiando
+  let eligiendoAparato = $state<number | null>(null);
   let guardando = $state(false);
   let error = $state('');
   let aviso = $state('');
@@ -58,6 +62,23 @@
     return vistos;
   });
 
+  // Cada bloque es un ejercicio o una superserie (índices consecutivos con el mismo número)
+  const bloques = $derived.by(() => {
+    const out: number[][] = [];
+    (borrador?.ejercicios ?? []).forEach((e, i) => {
+      const ultimo = out[out.length - 1];
+      if (ultimo && e.superserie && borrador!.ejercicios[ultimo[0]].superserie === e.superserie) ultimo.push(i);
+      else out.push([i]);
+    });
+    return out;
+  });
+  const juntos = (bloque: number[]) => bloque.length > 1 && bloque.every((i) => borrador!.ejercicios[i].estado !== 'omitido');
+  /** El otro ejercicio de la superserie, mientras los dos estén incluidos. */
+  function pareja(e: EjBorrador): EjBorrador | undefined {
+    if (!e.superserie || e.estado === 'omitido') return undefined;
+    return borrador?.ejercicios.find((x) => x !== e && x.superserie === e.superserie && x.estado !== 'omitido');
+  }
+
   const ej = (id: number) => catalogo.ejercicios.find((e) => e.id === id);
 
   /** Músculos principales del día, en orden de aparición (los primeros marcan el énfasis). */
@@ -78,7 +99,7 @@
       borrador = guardado;
       anteriores = await cargarAnteriores(guardado.ejercicios.map((e) => e.ejercicio_id));
     }
-    historial = await cargarHistorial(cuantas);
+    historial = await cargarHistorial(catalogo, cuantas);
     listo = true;
   });
 
@@ -114,7 +135,7 @@
 
   async function verMas() {
     cuantas += 10;
-    historial = await cargarHistorial(cuantas);
+    historial = await cargarHistorial(catalogo, cuantas);
   }
 
   function descartar() {
@@ -137,7 +158,7 @@
     }
     aviso = borrador.id !== undefined ? 'Cambios guardados.' : 'Sesión guardada.';
     borrador = null;
-    historial = await cargarHistorial(cuantas);
+    historial = await cargarHistorial(catalogo, cuantas);
     // el botón de guardar queda abajo: volver arriba para que se vea el aviso
     await tick();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -159,6 +180,8 @@
     e.aparato = nuevo.aparato;
     e.estado = nuevoId === e.plan_ejercicio_id ? 'hecho' : 'sustituido';
     e.series = seriesPara(slot?.series ?? e.series.length, slot?.reps ?? 10, 0, historialDe(anteriores, nuevoId, nuevo.aparato, borrador.fecha, borrador.id));
+    const otro = pareja(e);
+    if (otro) e.series = ajustarCantidad(e.series, otro.series.length);
     cambiando = null;
   }
 
@@ -179,13 +202,56 @@
     agregando = false;
   }
 
-  function mover(i: number, delta: number) {
+  /**
+   * Cambia el aparato. Los números solo se vuelven a precargar en una sesión nueva cuyo ejercicio
+   * sigue tal cual se precargó; si ya se tocó, tildó o es una sesión guardada, se respetan.
+   */
+  function cambiarAparato(i: number, aparato: string) {
     if (!borrador) return;
-    const j = i + delta;
-    if (j < 0 || j >= borrador.ejercicios.length) return;
-    const lista = borrador.ejercicios;
-    [lista[i], lista[j]] = [lista[j], lista[i]];
+    const e = borrador.ejercicios[i];
+    const b = borrador;
+    const armar = (a: string) => precarga(slotDe(e.slot_id), e.ejercicio_id, a, anteriores, b.fecha, b.id);
+    const otro = pareja(e);
+    const comoPrecargado = (a: string) => (otro ? ajustarCantidad(armar(a), otro.series.length) : armar(a));
+    const intacto = b.id === undefined && !e.marcado && JSON.stringify(e.series) === JSON.stringify(comoPrecargado(e.aparato));
+    if (intacto) e.series = comoPrecargado(aparato);
+    e.aparato = aparato;
+    eligiendoAparato = null;
+  }
+
+  function quitar(i: number) {
+    if (!borrador) return;
+    const e = borrador.ejercicios[i];
+    if ((e.marcado || borrador.id !== undefined) && !confirm('¿Quitar este ejercicio de la sesión? Se pierden sus series.')) return;
+    borrador.ejercicios.splice(i, 1);
     cambiando = null;
+    eligiendoAparato = null;
+  }
+
+  /** Mueve un bloque entero (ejercicio o superserie). */
+  function mover(n: number, delta: number) {
+    if (!borrador) return;
+    const j = n + delta;
+    if (j < 0 || j >= bloques.length) return;
+    const orden = bloques.map((b) => b.map((i) => borrador!.ejercicios[i]));
+    [orden[n], orden[j]] = [orden[j], orden[n]];
+    borrador.ejercicios = orden.flat();
+    cambiando = null;
+    eligiendoAparato = null;
+  }
+
+  function agregarSerie(e: EjBorrador) {
+    e.series.push({ ...(e.series[e.series.length - 1] ?? { reps: null, carga: null, seg: null, plan_reps: null, plan_carga: null }) });
+  }
+
+  function historialEj(e: EjBorrador) {
+    return historialDe(anteriores, e.ejercicio_id, e.aparato, borrador!.fecha, borrador!.id);
+  }
+
+  /** En una superserie el número es compartido: ámbar si alguno hizo menos series; si no, verde si alguno hizo más. */
+  function marcaRonda(lista: EjBorrador[]) {
+    const m = lista.map((e) => marcaCantidad(e.series.length, historialEj(e), slotDe(e.slot_id)?.series));
+    return m.includes('baja') ? 'baja' : m.includes('sube') ? 'sube' : '';
   }
 
   function fueraDelPlan(e: { slot_id: number | null; ejercicio_id: number; plan_ejercicio_id: number }) {
@@ -217,7 +283,7 @@
   />
 
   {#if modo === 'cardio'}
-    <CardioForm alGuardar={async () => (historial = await cargarHistorial())} />
+    <CardioForm alGuardar={async () => (historial = await cargarHistorial(catalogo, cuantas))} />
   {:else if !plan || dias.length === 0}
     <section class="tarjeta">
       <h2>Sesión</h2>
@@ -269,7 +335,7 @@
           {#if h.tipo === 'gimnasio'}
             <button class="item fila-hist" disabled={abriendo !== null} onclick={() => abrirSesion(h.id)}>
               <span>{h.dia} <span class="dim">· {fechaCorta(h.fecha)}</span></span>
-              <span class="dim num">{abriendo === h.id ? 'abriendo…' : `${h.ejercicios} ejerc. · ${h.series} series ›`}</span>
+              <span class="dim num">{abriendo === h.id ? 'abriendo…' : h.cumplimiento !== null ? `${h.cumplimiento}% ›` : `${h.ejercicios} ejerc. · ${h.series} series ›`}</span>
             </button>
           {:else}
             <div class="item">
@@ -293,81 +359,157 @@
     <div class="dim num">{total.ejercicios} de {borrador.ejercicios.length} ejercicios</div>
   </header>
 
-  {#each borrador.ejercicios as e, i}
-    {@const datos = ej(e.ejercicio_id)}
-    {@const tiempo = esTiempo(e.ejercicio_id)}
+  {#snippet info(e: EjBorrador, i: number, prefijo: string)}
     {@const slot = slotDe(e.slot_id)}
-    {@const hist = historialDe(anteriores, e.ejercicio_id, e.aparato, borrador.fecha, borrador.id)}
-    {@const cantidad = marcaCantidad(e.series.length, hist, slot?.series)}
-    <section class="ej" class:omitido={e.estado === 'omitido'}>
-      <div class="encab">
-        <button class="tilde" class:on={e.marcado} aria-pressed={e.marcado} aria-label="Marcar como hecho" disabled={e.estado === 'omitido'} onclick={() => (e.marcado = !e.marcado)}>
-          {#if e.marcado}✓{/if}
-        </button>
-        <div>
-        <div class="titulo">{i + 1}. {datos?.nombre ?? '?'}</div>
-        <div class="dim chico-txt">
-          {e.aparato}{#if slot} · <span class="plan">{textoPlan(slot, e)}</span>{/if}
-          {#if e.slot_id === null} · <span class="alerta">fuera del plan</span>
-          {:else if e.estado === 'sustituido'} · <span class="alerta">cambiado</span> (plan: {ej(e.plan_ejercicio_id)?.nombre ?? '?'})
-          {/if}
-        </div>
-        </div>
+    <div>
+      <div class="titulo">{prefijo}{ej(e.ejercicio_id)?.nombre ?? '?'}</div>
+      <div class="dim chico-txt">
+        <button class="aparato" aria-expanded={eligiendoAparato === i} onclick={() => (eligiendoAparato = eligiendoAparato === i ? null : i)}>{e.aparato} ▾</button>{#if slot} · <span class="plan">{textoPlan(slot, e)}</span>{/if}
+        {#if e.slot_id === null} · <span class="alerta">fuera del plan</span>
+        {:else if e.estado === 'sustituido'} · <span class="alerta">cambiado</span> (plan: {ej(e.plan_ejercicio_id)?.nombre ?? '?'})
+        {/if}
       </div>
+    </div>
+  {/snippet}
 
-      {#if e.estado !== 'omitido'}
-        <div class="series">
-          {#each e.series as s, n}
-            {@const m = marcasSerie(s, n, hist, e.slot_id !== null)}
-            <div class="serie" class:uno={tiempo}>
-              <span class="num dim {cantidad}">{n + 1}</span>
-              {#if tiempo}
-                <div class="dato {m.seg}" data-signo={SIGNO[m.seg]}>
-                  <input class="u" type="number" inputmode="numeric" min="0" placeholder="seg" bind:value={s.seg} aria-label="Segundos" />
-                </div>
-              {:else}
-                <div class="dato {m.kg}" data-signo={SIGNO[m.kg]}>
-                  <input
-                    class="u"
-                    type="text"
-                    inputmode="decimal"
-                    placeholder="kg"
-                    value={aTexto(s.carga)}
-                    onchange={(ev) => {
-                      conCarga(e, n, ev.currentTarget.value);
-                      ev.currentTarget.value = aTexto(e.series[n].carga);
-                    }}
-                    aria-label="Carga en kg"
-                  />
-                </div>
-                <div class="dato {m.reps}" data-signo={SIGNO[m.reps]}>
-                  <input class="u" type="number" inputmode="numeric" min="0" placeholder="reps" bind:value={s.reps} aria-label="Repeticiones" />
-                </div>
-              {/if}
-              <button class="x" onclick={() => e.series.splice(n, 1)} aria-label="Quitar serie">×</button>
+  {#snippet selectores(e: EjBorrador, i: number)}
+    {#if eligiendoAparato === i}
+      <div class="aparatos">
+        {#each APARATOS as a}
+          <button class="acc" class:fuerte={a === e.aparato} aria-pressed={a === e.aparato} onclick={() => cambiarAparato(i, a)}>{a}</button>
+        {/each}
+      </div>
+    {/if}
+    {#if cambiando === i}
+      <SelectorEjercicio {catalogo} musculoInicial={ej(e.ejercicio_id)?.musculo_id ?? null} alElegir={(id) => sustituir(i, id)} />
+    {/if}
+  {/snippet}
+
+  {#snippet campos(e: EjBorrador, n: number)}
+    {@const s = e.series[n]}
+    {@const m = marcasSerie(s, n, historialEj(e), e.slot_id !== null)}
+    {#if esTiempo(e.ejercicio_id)}
+      <div class="dato ancho {m.seg}" data-signo={SIGNO[m.seg]}>
+        <input class="u" type="number" inputmode="numeric" min="0" placeholder="seg" bind:value={s.seg} aria-label="Segundos" />
+      </div>
+    {:else}
+      <div class="dato {m.kg}" data-signo={SIGNO[m.kg]}>
+        <input
+          class="u"
+          type="text"
+          inputmode="decimal"
+          placeholder="kg"
+          value={aTexto(s.carga)}
+          onchange={(ev) => {
+            conCarga(e, n, ev.currentTarget.value);
+            ev.currentTarget.value = aTexto(e.series[n].carga);
+          }}
+          aria-label="Carga en kg"
+        />
+      </div>
+      <div class="dato {m.reps}" data-signo={SIGNO[m.reps]}>
+        <input class="u" type="number" inputmode="numeric" min="0" placeholder="reps" bind:value={s.reps} aria-label="Repeticiones" />
+      </div>
+    {/if}
+  {/snippet}
+
+  {#snippet propias(e: EjBorrador, i: number)}
+    <button class="acc" onclick={() => (cambiando = cambiando === i ? null : i)}>Cambiar</button>
+    {#if e.slot_id === null}
+      <button class="acc" onclick={() => quitar(i)}>Quitar</button>
+    {:else}
+      <button class="acc" onclick={() => { e.estado = 'omitido'; e.marcado = false; }}>Omitir</button>
+    {/if}
+  {/snippet}
+
+  {#snippet flechas(n: number)}
+    <span class="orden">
+      <button class="acc" disabled={n === 0} onclick={() => mover(n, -1)} aria-label="Subir ejercicio">↑</button>
+      <button class="acc" disabled={n === bloques.length - 1} onclick={() => mover(n, 1)} aria-label="Bajar ejercicio">↓</button>
+    </span>
+  {/snippet}
+
+  {#each bloques as bloque, b}
+    {#if juntos(bloque)}
+      {@const par = bloque.map((i) => borrador!.ejercicios[i])}
+      {@const hechos = par.every((e) => e.marcado)}
+      <section class="ej">
+        <div class="encab">
+          <button class="tilde" class:on={hechos} aria-pressed={hechos} aria-label="Marcar superserie como hecha" onclick={() => par.forEach((e) => (e.marcado = !hechos))}>
+            {#if hechos}✓{/if}
+          </button>
+          <div class="titulo">{b + 1}. Superserie</div>
+        </div>
+
+        {#each bloque as i, k}
+          {@const e = borrador.ejercicios[i]}
+          <div class="miembro">
+            {@render info(e, i, k ? 'B · ' : 'A · ')}
+            <div class="acciones">{@render propias(e, i)}</div>
+            {@render selectores(e, i)}
+          </div>
+        {/each}
+
+        <div class="series rondas">
+          {#each { length: Math.max(...par.map((e) => e.series.length)) } as _, n}
+            <div class="ronda">
+              <span class="num dim {marcaRonda(par)}">{n + 1}</span>
+              <div class="filas">
+                {#each par as e}
+                  <div class="par">
+                    {#if e.series[n]}{@render campos(e, n)}{/if}
+                  </div>
+                {/each}
+              </div>
+              <button class="x" onclick={() => par.forEach((e) => e.series.splice(n, 1))} aria-label="Quitar serie">×</button>
             </div>
           {/each}
         </div>
-      {/if}
 
-      {#if cambiando === i}
-        <SelectorEjercicio {catalogo} musculoInicial={ej(e.ejercicio_id)?.musculo_id ?? null} alElegir={(id) => sustituir(i, id)} />
-      {/if}
+        <div class="acciones">
+          <button class="acc fuerte" onclick={() => par.forEach(agregarSerie)}>+ Serie</button>
+          {@render flechas(b)}
+        </div>
+      </section>
+    {:else}
+      {#each bloque as i}
+        {@const e = borrador.ejercicios[i]}
+        {@const slot = slotDe(e.slot_id)}
+        {@const cantidad = marcaCantidad(e.series.length, historialEj(e), slot?.series)}
+        <section class="ej" class:omitido={e.estado === 'omitido'}>
+          <div class="encab">
+            <button class="tilde" class:on={e.marcado} aria-pressed={e.marcado} aria-label="Marcar como hecho" disabled={e.estado === 'omitido'} onclick={() => (e.marcado = !e.marcado)}>
+              {#if e.marcado}✓{/if}
+            </button>
+            {@render info(e, i, `${b + 1}. `)}
+          </div>
 
-      <div class="acciones">
-        {#if e.estado === 'omitido'}
-          <button class="acc" onclick={() => (e.estado = e.ejercicio_id === e.plan_ejercicio_id ? 'hecho' : 'sustituido')}>Volver a incluir</button>
-        {:else}
-          <button class="acc fuerte" onclick={() => e.series.push({ ...(e.series[e.series.length - 1] ?? { reps: null, carga: null, seg: null, plan_reps: null, plan_carga: null }) })}>+ Serie</button>
-          <button class="acc" onclick={() => (cambiando = cambiando === i ? null : i)}>Cambiar</button>
-          <button class="acc" onclick={() => { e.estado = 'omitido'; e.marcado = false; }}>Omitir</button>
-        {/if}
-        <span class="orden">
-          <button class="acc" disabled={i === 0} onclick={() => mover(i, -1)} aria-label="Subir ejercicio">↑</button>
-          <button class="acc" disabled={i === borrador.ejercicios.length - 1} onclick={() => mover(i, 1)} aria-label="Bajar ejercicio">↓</button>
-        </span>
-      </div>
-    </section>
+          {@render selectores(e, i)}
+
+          {#if e.estado !== 'omitido'}
+            <div class="series">
+              {#each e.series as _, n}
+                <div class="serie" class:uno={esTiempo(e.ejercicio_id)}>
+                  <span class="num dim {cantidad}">{n + 1}</span>
+                  {@render campos(e, n)}
+                  <button class="x" onclick={() => e.series.splice(n, 1)} aria-label="Quitar serie">×</button>
+                </div>
+              {/each}
+            </div>
+          {/if}
+
+          <div class="acciones">
+            {#if e.estado === 'omitido'}
+              <button class="acc" onclick={() => (e.estado = e.ejercicio_id === e.plan_ejercicio_id ? 'hecho' : 'sustituido')}>Volver a incluir</button>
+            {:else}
+              <button class="acc fuerte" onclick={() => agregarSerie(e)}>+ Serie</button>
+              {@render propias(e, i)}
+            {/if}
+            {@render flechas(b)}
+          </div>
+        </section>
+      {/each}
+    {/if}
   {/each}
 
   <section class="ej">
@@ -503,6 +645,47 @@
   }
   .chico-txt {
     font-size: 0.82rem;
+  }
+  .aparato {
+    min-height: 30px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 400;
+    margin-right: 4px;
+  }
+  .aparatos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .miembro {
+    display: grid;
+    gap: 8px;
+  }
+  .rondas {
+    gap: 16px;
+  }
+  .ronda {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 32px;
+    gap: 16px;
+    align-items: center;
+  }
+  .filas {
+    display: grid;
+    gap: 6px;
+  }
+  .par {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .dato.ancho {
+    grid-column: 1 / -1;
+  }
+  .serie.uno .dato.ancho {
+    grid-column: auto;
   }
   .omitido {
     opacity: 0.55;

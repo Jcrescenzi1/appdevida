@@ -9,6 +9,7 @@
     DIA_NOMBRE,
     construirEstilo,
     cambiosPorTipo,
+    companero,
     guardarAjustes,
     frecuencia,
     guardarPlan,
@@ -129,11 +130,42 @@
     diaActual = borrador.dias[0].nombre;
   }
 
+  /** Mueve el ejercicio; una superserie se mueve entera. */
   function mover(i: number, dir: number) {
     if (!dia) return;
-    const j = i + dir;
-    if (j < 0 || j >= dia.slots.length) return;
-    [dia.slots[i], dia.slots[j]] = [dia.slots[j], dia.slots[i]];
+    const bloques: (typeof dia.slots)[] = [];
+    for (const x of dia.slots) {
+      const ultimo = bloques[bloques.length - 1];
+      if (ultimo && x.superserie && ultimo[0].superserie === x.superserie) ultimo.push(x);
+      else bloques.push([x]);
+    }
+    const de = bloques.findIndex((b) => b.includes(dia.slots[i]));
+    const a = de + dir;
+    if (a < 0 || a >= bloques.length) return;
+    [bloques[de], bloques[a]] = [bloques[a], bloques[de]];
+    dia.slots = bloques.flat();
+  }
+
+  /** Une el ejercicio con el de arriba; el de abajo toma la misma cantidad de series. */
+  function unir(i: number) {
+    if (!dia) return;
+    const n = Math.max(0, ...dia.slots.map((x) => x.superserie ?? 0)) + 1;
+    dia.slots[i - 1].superserie = n;
+    dia.slots[i].superserie = n;
+    dia.slots[i].series = dia.slots[i - 1].series;
+  }
+
+  function separar(i: number) {
+    if (!dia) return;
+    const otro = companero(dia, dia.slots[i]);
+    if (otro) otro.superserie = null;
+    dia.slots[i].superserie = null;
+  }
+
+  function quitarSlot(i: number) {
+    if (!dia) return;
+    separar(i);
+    dia.slots.splice(i, 1);
   }
 
   function agregarEjercicio(id: number) {
@@ -174,6 +206,8 @@
     if (!dia) return;
     const tope = campo === 'series' ? 10 : 30;
     dia.slots[i][campo] = Math.max(1, Math.min(tope, dia.slots[i][campo] + d));
+    const otro = campo === 'series' ? companero(dia, dia.slots[i]) : undefined;
+    if (otro) otro.series = dia.slots[i].series;
   }
 
   async function guardar() {
@@ -336,6 +370,11 @@
         {#each dia.slots as s, i (i + '-' + s.ejercicio_id)}
           {@const alts = alternativas(s.ejercicio_id)}
           {@const sec = secundarios(s.ejercicio_id)}
+          {#if s.superserie && dia.slots[i - 1]?.superserie === s.superserie}
+            <button class="chico enlace-ss on" onclick={() => separar(i)}>Superserie · separar</button>
+          {:else if i > 0 && !s.superserie && !dia.slots[i - 1].superserie}
+            <button class="chico enlace-ss" onclick={() => unir(i)}>Unir en superserie</button>
+          {/if}
           <section class="tarjeta slot">
             <div class="fila" style="align-items: flex-start">
               <div>
@@ -348,7 +387,7 @@
               <div class="fila" style="gap: 4px">
                 <button class="chico" onclick={() => mover(i, -1)} aria-label="Subir">↑</button>
                 <button class="chico" onclick={() => mover(i, 1)} aria-label="Bajar">↓</button>
-                <button class="chico" onclick={() => dia.slots.splice(i, 1)} aria-label="Quitar">×</button>
+                <button class="chico" onclick={() => quitarSlot(i)} aria-label="Quitar">×</button>
               </div>
             </div>
             <div class="fila tres">
@@ -602,5 +641,11 @@
   }
   .slot {
     gap: 10px;
+  }
+  .enlace-ss {
+    justify-self: center;
+  }
+  .enlace-ss.on {
+    color: var(--accent);
   }
 </style>

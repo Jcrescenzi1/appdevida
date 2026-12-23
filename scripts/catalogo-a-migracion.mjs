@@ -58,7 +58,7 @@ const err = (archivo, linea, msg) => errores.push(`${archivo} línea ${linea}: $
 const aviso = (archivo, linea, msg) => avisos.push(`${archivo} línea ${linea}: ${msg}`);
 
 const TIPOS = ['Compuesto', 'Localizado'];
-const APARATOS = ['Barra', 'Mancuerna', 'Máquina', 'Polea', 'Peso corporal', 'Banda elástica', 'Otro'];
+const APARATOS = ['Barra', 'Mancuerna', 'Máquina', 'Pesa rusa', 'Peso corporal', 'Banda elástica', 'Otro'];
 const MODALIDADES = ['Fuerza', 'Tiempo'];
 const PATRONES = ['Empuje', 'Tracción', 'Estático'];
 
