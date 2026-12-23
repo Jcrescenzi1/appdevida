@@ -17,6 +17,7 @@
     guardarBorradorLocal,
     guardarSesion,
     leerBorradorLocal,
+    notaAnterior,
     precarga,
     resumen,
     seriesPara,
@@ -38,6 +39,7 @@
   let agregando = $state(false);
   let modo = $state<'gimnasio' | 'cardio'>('gimnasio');
   let cambiando = $state<number | null>(null); // índice del ejercicio que se está cambiando
+  let previa = $state<{ fecha: string; nota: string } | null>(null);
   let eligiendoAparato = $state<number | null>(null);
   let guardando = $state(false);
   let error = $state('');
@@ -106,6 +108,19 @@
   // Cada cambio queda guardado en el celular, así no se pierde si se cierra la app
   $effect(() => {
     if (listo) guardarBorradorLocal(borrador);
+  });
+
+  // Lo anotado la vez pasada de este mismo día (solo al hacer una sesión nueva)
+  $effect(() => {
+    const dia = borrador && borrador.id === undefined ? borrador.dia : null;
+    const fecha = borrador?.fecha;
+    previa = null;
+    if (!dia || !fecha) return;
+    let vigente = true;
+    notaAnterior(dia, fecha).then((n) => {
+      if (vigente) previa = n;
+    });
+    return () => (vigente = false);
   });
 
   async function empezar() {
@@ -358,6 +373,13 @@
     <div class="dim">{musculosHoy.length ? musculosHoy.join(' · ') : 'Todavía sin series cargadas'}</div>
     <div class="dim num">{total.ejercicios} de {borrador.ejercicios.length} ejercicios</div>
   </header>
+
+  {#if previa}
+    <details class="previa" open>
+      <summary>Última sesión de {borrador.dia} · {fechaCorta(previa.fecha)}</summary>
+      <p>{previa.nota}</p>
+    </details>
+  {/if}
 
   {#snippet info(e: EjBorrador, i: number, prefijo: string)}
     {@const slot = slotDe(e.slot_id)}
@@ -658,6 +680,26 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .previa {
+    background: var(--surface);
+    border-radius: var(--r-control);
+    padding: 10px 14px;
+    margin-bottom: 8px;
+  }
+  .previa summary {
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+  .previa p {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* con la tarjeta en el medio, el primer ejercicio conserva la línea gruesa */
+  .previa + .ej {
+    border-top: var(--linea-n1-ancho) solid var(--linea-n1-color);
   }
   .miembro {
     display: grid;

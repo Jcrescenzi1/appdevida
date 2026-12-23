@@ -252,6 +252,22 @@ export async function guardarSesion(b: Borrador): Promise<{ id?: number; error?:
   return { id: data as number };
 }
 
+/** Nota de la última sesión de ese mismo día del plan (null si no hay sesión o quedó sin nota). */
+export async function notaAnterior(dia: string, fecha: string): Promise<{ fecha: string; nota: string } | null> {
+  // se busca por nombre del día: cada versión del plan tiene sus propios ids
+  const { data } = await supabase
+    .from('sesion')
+    .select('fecha, nota, plantilla!inner(nombre)')
+    .eq('tipo', 'gimnasio')
+    .eq('plantilla.nombre', dia)
+    .lte('fecha', fecha)
+    .order('fecha', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1);
+  const s = data?.[0];
+  return s?.nota?.trim() ? { fecha: s.fecha, nota: s.nota.trim() } : null;
+}
+
 export type ResumenSesion = {
   id: number;
   fecha: string;
