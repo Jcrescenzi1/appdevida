@@ -10,13 +10,15 @@
     DIA_LETRA,
     cargarCatalogo,
     cargarPlan,
-    frecuencia,
-    semaforo,
-    seriesPorSemana,
+    cargarVersiones,
+    focoDe,
     spwDe,
     type Catalogo,
-    type Plan
+    type Plan,
+    type VersionPlan
   } from '$lib/plan';
+  import { diaDeFecha } from '$lib/entreno';
+  import { hoyLocal } from '$lib/fechas';
 
   let seccion = $state<'plan' | 'sesion' | 'cobertura'>('sesion');
   let catalogo = $state<Catalogo | null>(null);
@@ -25,12 +27,31 @@
   let configurando = $state(false);
   let abrio = false;
 
-  const semanal = $derived(catalogo && plan ? seriesPorSemana(plan, catalogo) : new Map<number, number>());
+  let versiones = $state<VersionPlan[]>([]);
+  let diaElegido = $state('');
+  let diasAbierto = $state(false);
+
+  const foco = $derived(catalogo && plan ? focoDe(plan, catalogo) : []);
+  // Detalle: arranca en el día que toca hoy; si hoy no toca, en el primero
+  const detalle = $derived.by(() => {
+    const dias = plan?.dias ?? [];
+    const nombre = diaElegido || (plan ? diaDeFecha(plan, hoyLocal()) : '');
+    return dias.find((d) => d.nombre === nombre) ?? dias[0];
+  });
+
+  /** Cuánto estuvo vigente la versión i (la lista va de la más nueva a la más vieja). */
+  function duracion(i: number): string {
+    const hasta = i === 0 ? hoyLocal() : versiones[i - 1].desde;
+    const dias = Math.round((Date.parse(hasta) - Date.parse(versiones[i].desde)) / 86_400_000);
+    if (dias < 1) return 'menos de 1 día';
+    if (dias < 14) return dias === 1 ? '1 día' : `${dias} días`;
+    return `${Math.floor(dias / 7)} semanas`;
+  }
   const tieneEjercicios = $derived(!!plan?.dias.some((d) => d.slots.length));
 
   async function cargar() {
     cargando = true;
-    [catalogo, plan] = await Promise.all([cargarCatalogo(), cargarPlan()]);
+    [catalogo, plan, versiones] = await Promise.all([cargarCatalogo(), cargarPlan(), cargarVersiones()]);
     cargando = false;
     // Primera carga: abre en Sesión si hay plan, y en Plan si no.
     if (!abrio) {
@@ -79,7 +100,7 @@
     {:else}
       <section class="tarjeta resumen">
         <div>
-          <div class="grande" style="font-family: var(--font-title); text-transform: var(--titulo-mayus)">{plan.estilo}</div>
+          <div class="grande titulo-plan">Plan actual: {plan.estilo}</div>
           <div class="dim">v{plan.version} activa · {spwDe(plan)} sesiones por semana</div>
         </div>
         {#if plan.estilo !== 'Freestyle'}
@@ -92,58 +113,49 @@
             {/each}
           </div>
         {/if}
-        <div class="lista">
-          {#each plan.dias as d}
-            <div class="item">
-              <span>{d.nombre}</span>
-              <span class="dim num">{d.slots.length} ejercicios · {frecuencia(plan, d.nombre)}×/sem</span>
-            </div>
-          {/each}
-        </div>
+        <h2>Foco del plan</h2>
+        <p class="dim chica nota-foco">Series por semana como % del volumen máximo recuperable</p>
+        {#each foco as f}
+          <div class="foco" class:pasado={f.pasado}>
+            <div><span>{f.nombre}</span><span class="num">{f.pct}%{f.pasado ? ' · pasado' : ''}</span></div>
+            <i><b style="width: {Math.min(f.pct, 100)}%"></b></i>
+          </div>
+        {/each}
         <button class="principal" onclick={() => (configurando = true)}>Configurar mi plan</button>
       </section>
 
-      {#each plan.dias as d}
-        <section class="tarjeta">
-          <h2>{d.nombre}</h2>
-          <div class="lista">
-            {#each d.slots as s, i}
-              <div class="item">
-                <span>{i + 1}. {nombreEj(s.ejercicio_id)}</span>
-                <span class="dim num">
-                  {s.series}×{s.reps} · {s.aparato === 'Peso corporal' ? (s.peso_kg ? `+${s.peso_kg} kg` : 'PC') : `${s.peso_kg} kg${s.aparato === 'Mancuerna' ? ' c/u' : ''}`}
-                </span>
-              </div>
-            {/each}
-          </div>
-        </section>
-      {/each}
-
       <section class="tarjeta">
-        <h2>Series por semana según tu plan</h2>
-        <p class="dim">Lo que cubrirías por músculo si hacés todo el plan, contra el rango recomendado.</p>
+        <h2>Detalle de sesiones</h2>
+        <button class="activo selector" aria-expanded={diasAbierto} onclick={() => (diasAbierto = !diasAbierto)}>
+          <span>{detalle.nombre}</span><span aria-hidden="true">{diasAbierto ? '▴' : '▾'}</span>
+        </button>
+        {#if diasAbierto}
+          {#each plan.dias.filter((d) => d.nombre !== detalle.nombre) as d}
+            <button class="selector" onclick={() => { diaElegido = d.nombre; diasAbierto = false; }}>{d.nombre}</button>
+          {/each}
+        {/if}
         <div class="lista">
-          {#each catalogo.musculos.filter((m) => m.mev !== null) as m}
-            {@const v = Math.round((semanal.get(m.id) ?? 0) * 10) / 10}
-            {@const s = semaforo(v, m)}
+          {#each detalle.slots as s, i}
             <div class="item">
-              <span>{m.nombre}</span>
-              <span class="num {s === 'g' ? 'pos' : s === 'y' ? 'warn' : 'neg'}">
-                {v} <span class="dim">({m.mev}–{m.mrv})</span>
+              <span>{i + 1}. {nombreEj(s.ejercicio_id)}</span>
+              <span class="dim num">
+                {s.series}×{s.reps}{s.aparato === 'Peso corporal' ? (s.peso_kg ? ` · +${s.peso_kg} kg` : ' · PC') : s.peso_kg ? ` · ${s.peso_kg} kg${s.aparato === 'Mancuerna' ? ' c/u' : ''}` : ''}
               </span>
             </div>
           {/each}
         </div>
-        <p class="dim">Directas ×1 · secundarias × su factor · multiplicadas por los días por semana.</p>
       </section>
 
       <section class="tarjeta">
         <h2>Versiones</h2>
         <div class="lista">
-          {#each plan.versiones as v}
-            <div class="item">
-              <span>v{v.numero}</span>
-              <span class="dim num">{v.numero === plan.version ? 'activa' : v.fecha}</span>
+          {#each versiones as v, i}
+            <div class="item version">
+              <div>
+                <span>v{v.numero}{v.numero === plan.version ? ' · activa' : ''}</span>
+                <span class="dim num">{duracion(i)}</span>
+              </div>
+              <span class="dim chica">{focoDe(v.plan, catalogo).map((f) => f.nombre).join(' · ')}</span>
             </div>
           {/each}
         </div>
@@ -161,6 +173,53 @@
 {/if}
 
 <style>
+  .titulo-plan {
+    font-family: var(--font-title);
+    text-transform: var(--titulo-mayus);
+  }
+  .foco,
+  .version {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    gap: 4px;
+  }
+  .nota-foco {
+    margin: -6px 0 0;
+  }
+  .resumen h2 {
+    margin-top: 8px;
+  }
+  .foco > div,
+  .version > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .foco i {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .foco b {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .foco.pasado > div .num {
+    color: var(--warn);
+  }
+  .foco.pasado b {
+    background: var(--warn);
+  }
+  .selector {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+    border-radius: var(--r-control);
+  }
   .semana {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));

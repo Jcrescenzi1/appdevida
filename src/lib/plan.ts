@@ -213,6 +213,71 @@ export function seriesPorSemana(plan: Plan, cat: Catalogo): Map<number, number> 
   return total;
 }
 
+export type Foco = { id: number; nombre: string; pct: number; pasado: boolean };
+
+/**
+ * Músculos en los que se enfoca un plan: los de mayor % del volumen máximo recuperable (MRV)
+ * según las series semanales. No pondera el orden de los ejercicios (a repensar).
+ */
+export function focoDe(plan: Plan, cat: Catalogo, cuantos = 5): Foco[] {
+  const semanal = seriesPorSemana(plan, cat);
+  return cat.musculos
+    .flatMap((m) => {
+      const v = semanal.get(m.id) ?? 0;
+      return m.mrv && v > 0 ? [{ id: m.id, nombre: m.nombre, v, r: v / m.mrv, pct: Math.round((v / m.mrv) * 100), pasado: v > m.mrv }] : [];
+    })
+    .sort((a, b) => b.r - a.r || b.v - a.v)
+    .slice(0, cuantos)
+    .map(({ id, nombre, pct, pasado }) => ({ id, nombre, pct, pasado }));
+}
+
+export type VersionPlan = { numero: number; desde: string; plan: Plan };
+
+/** Todas las versiones del plan activo, de la más nueva a la más vieja, con sus días y calendario. */
+export async function cargarVersiones(): Promise<VersionPlan[]> {
+  const { data: prog } = await supabase
+    .from('programa')
+    .select('id, estilo, sesiones_por_semana')
+    .eq('activo', true)
+    .maybeSingle();
+  if (!prog) return [];
+  const { data: vers } = await supabase
+    .from('programa_version')
+    .select('id, numero, vigente_desde')
+    .eq('programa_id', prog.id)
+    .order('numero', { ascending: false });
+  if (!vers?.length) return [];
+  const versIds = vers.map((v) => v.id);
+  const [{ data: plantillas }, { data: cal }] = await Promise.all([
+    supabase.from('plantilla').select('id, version_id, nombre, orden').in('version_id', versIds).order('orden'),
+    supabase.from('calendario_semana').select('version_id, dia_semana, plantilla_id').in('version_id', versIds)
+  ]);
+  const ids = (plantillas ?? []).map((p) => p.id);
+  const { data: slots } = ids.length
+    ? await supabase.from('plantilla_ejercicio').select('plantilla_id, ejercicio_id, series').in('plantilla_id', ids).limit(5000)
+    : { data: [] as never[] };
+
+  return vers.map((v) => {
+    const suyas = (plantillas ?? []).filter((p) => p.version_id === v.id);
+    const calendario: Record<number, string> = {};
+    for (const d of DIAS_SEMANA) calendario[d] = '';
+    for (const c of (cal ?? []).filter((c) => c.version_id === v.id)) {
+      calendario[c.dia_semana] = suyas.find((p) => p.id === c.plantilla_id)?.nombre ?? '';
+    }
+    const dias: DiaPlan[] = suyas.map((p) => ({
+      nombre: p.nombre,
+      slots: (slots ?? [])
+        .filter((s) => s.plantilla_id === p.id && s.ejercicio_id !== null)
+        .map((s) => ({ ejercicio_id: s.ejercicio_id as number, aparato: 'Otro', peso_kg: 0, series: s.series ?? 3, reps: 0 }))
+    }));
+    return {
+      numero: v.numero,
+      desde: v.vigente_desde,
+      plan: { estilo: prog.estilo as Estilo, spw: prog.sesiones_por_semana, dias, calendario, version: v.numero, versiones: [] }
+    };
+  });
+}
+
 /** Semáforo: menos que MV rojo, MV–MEV amarillo, MEV–MRV verde, más que MRV rojo. 'n' = sin rangos. */
 export function semaforo(valor: number, m: Musculo): 'g' | 'y' | 'r' | 'n' {
   if (m.mv === null || m.mev === null || m.mrv === null) return 'n';

@@ -4,6 +4,8 @@
   import { fechaCorta, hoyLocal } from '$lib/fechas';
   import { aNumero, aTexto } from '$lib/numeros';
   import CardioForm from '$lib/CardioForm.svelte';
+  import Calendario from '$lib/Calendario.svelte';
+  import { cargarMarcas, hechasEnSemana, pendiente as faltaEnSemana, type Marcas } from '$lib/calendario';
   import SelectorEjercicio from '$lib/SelectorEjercicio.svelte';
   import SubNav from '$lib/SubNav.svelte';
   import { APARATOS, type Catalogo, type DiaPlan, type Plan } from '$lib/plan';
@@ -35,7 +37,9 @@
   let cuantas = $state(6);
   let abriendo = $state<number | null>(null);
   let diaElegido = $state('');
+  let diasAbierto = $state(false);
   let fechaElegida = $state(hoyLocal());
+  let marcas = $state<Marcas>(new Map());
   let agregando = $state(false);
   let modo = $state<'gimnasio' | 'cardio'>('gimnasio');
   let cambiando = $state<number | null>(null); // índice del ejercicio que se está cambiando
@@ -49,20 +53,28 @@
   const dias = $derived(plan?.dias.filter((d) => d.slots.length) ?? []);
   const hoy = hoyLocal();
   const diaSugerido = $derived(plan ? diaDeFecha(plan, fechaElegida) : '');
-  const dia = $derived(diaElegido || (dias.some((d) => d.nombre === diaSugerido) ? diaSugerido : (dias[0]?.nombre ?? '')));
-  const total = $derived(borrador ? resumen(borrador) : { ejercicios: 0, series: 0, volumen: 0, fueraDelPlan: 0 });
+  // Propuesta: la del día si todavía falta en la semana; si no, la primera pendiente
+  const faltan = $derived(plan ? dias.filter((d) => faltaEnSemana(plan, marcas, fechaElegida, d.nombre)) : []);
+  const dia = $derived(
+    diaElegido || (faltan.find((d) => d.nombre === diaSugerido) ?? faltan[0] ?? dias[0])?.nombre || ''
+  );
+  // Primero las que faltan
+  const opciones = $derived([...faltan, ...dias.filter((d) => !faltan.includes(d))]);
+  const delDia = $derived(marcas.get(fechaElegida)?.gym ?? []);
+  const tituloFecha = $derived(`${fechaElegida === hoy ? 'Hoy, ' : ''}${fechaCorta(fechaElegida)}`);
 
-  const musculosHoy = $derived.by(() => {
-    if (!borrador) return [] as string[];
-    const nombres = new Map(catalogo.musculos.map((m) => [m.id, m.nombre]));
-    const vistos: string[] = [];
-    for (const e of borrador.ejercicios) {
-      if (e.estado === 'omitido' || !e.marcado) continue;
-      const n = nombres.get(catalogo.ejercicios.find((x) => x.id === e.ejercicio_id)?.musculo_id ?? -1);
-      if (n && !vistos.includes(n)) vistos.push(n);
-    }
-    return vistos;
+  async function refrescar() {
+    [historial, marcas] = await Promise.all([cargarHistorial(catalogo, cuantas), cargarMarcas()]);
+  }
+
+  // Al cambiar de fecha se vuelve a proponer la sesión
+  $effect(() => {
+    fechaElegida;
+    diaElegido = '';
+    diasAbierto = false;
+    aviso = '';
   });
+  const total = $derived(borrador ? resumen(borrador) : { ejercicios: 0, series: 0, volumen: 0, fueraDelPlan: 0 });
 
   // Cada bloque es un ejercicio o una superserie (índices consecutivos con el mismo número)
   const bloques = $derived.by(() => {
@@ -81,7 +93,44 @@
     return borrador?.ejercicios.find((x) => x !== e && x.superserie === e.superserie && x.estado !== 'omitido');
   }
 
+  // Referencia fija de la cabecera: lo que propone el plan para ese día, tildes o no
+  const diaPlan = $derived(dias.find((d) => d.nombre === borrador?.dia));
+
   const ej = (id: number) => catalogo.ejercicios.find((e) => e.id === id);
+
+  // Acordeón: un solo ejercicio (o superserie) abierto; el resto queda en una fila
+  let abierto = $state<EjBorrador | null>(null);
+  const pendiente = (e: EjBorrador) => !e.marcado && e.estado !== 'omitido';
+  const estaAbierto = (bloque: number[]) => bloque.some((i) => borrador!.ejercicios[i] === abierto);
+
+  /** Abre el siguiente sin hacer después de la posición dada (o el primero que quede) y lo deja a la vista. */
+  async function abrirSiguiente(desde: number) {
+    const lista = borrador?.ejercicios ?? [];
+    abrir(lista.slice(desde + 1).find(pendiente) ?? lista.find(pendiente) ?? null);
+    await tick();
+    document.querySelector('[data-abierto]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function abrir(e: EjBorrador | null) {
+    abierto = e;
+    cambiando = null;
+    eligiendoAparato = null;
+  }
+
+  function tildar(bloque: number[]) {
+    const lista = bloque.map((i) => borrador!.ejercicios[i]);
+    const hecho = !lista.every((e) => e.marcado);
+    const eraElAbierto = estaAbierto(bloque);
+    for (const e of lista) e.marcado = hecho;
+    if (hecho && eraElAbierto) abrirSiguiente(bloque[bloque.length - 1]);
+  }
+
+  function omitir(i: number) {
+    const e = borrador!.ejercicios[i];
+    e.estado = 'omitido';
+    e.marcado = false;
+    abrirSiguiente(i);
+  }
 
   /** Músculos principales del día, en orden de aparición (los primeros marcan el énfasis). */
   function musculosDe(d: DiaPlan): string {
@@ -99,9 +148,10 @@
     const guardado = leerBorradorLocal();
     if (guardado) {
       borrador = guardado;
+      abrir(guardado.id === undefined ? (borrador.ejercicios.find(pendiente) ?? null) : null);
       anteriores = await cargarAnteriores(guardado.ejercicios.map((e) => e.ejercicio_id));
     }
-    historial = await cargarHistorial(catalogo, cuantas);
+    await refrescar();
     listo = true;
   });
 
@@ -131,6 +181,7 @@
     const ids = (d?.slots ?? []).map((s) => s.ejercicio_id);
     anteriores = await cargarAnteriores(ids);
     borrador = armarBorrador(plan, dia, anteriores, fechaElegida);
+    abrir(borrador.ejercicios.find(pendiente) ?? null);
   }
 
   async function abrirSesion(id: number) {
@@ -146,6 +197,7 @@
     }
     anteriores = await cargarAnteriores(b.ejercicios.map((e) => e.ejercicio_id));
     borrador = b;
+    abrir(null);
   }
 
   async function verMas() {
@@ -173,7 +225,7 @@
     }
     aviso = borrador.id !== undefined ? 'Cambios guardados.' : 'Sesión guardada.';
     borrador = null;
-    historial = await cargarHistorial(catalogo, cuantas);
+    await refrescar();
     // el botón de guardar queda abajo: volver arriba para que se vea el aviso
     await tick();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -215,6 +267,7 @@
       series: seriesPara(3, 10, 0, historialDe(anteriores, nuevoId, nuevo.aparato, borrador.fecha, borrador.id))
     });
     agregando = false;
+    abrir(borrador.ejercicios[borrador.ejercicios.length - 1]);
   }
 
   /**
@@ -288,6 +341,8 @@
 </script>
 
 {#if !borrador}
+  <Calendario bind:fecha={fechaElegida} {marcas} {plan} />
+
   <SubNav
     compacto
     opciones={[
@@ -298,47 +353,44 @@
   />
 
   {#if modo === 'cardio'}
-    <CardioForm alGuardar={async () => (historial = await cargarHistorial(catalogo, cuantas))} />
-  {:else if !plan || dias.length === 0}
-    <section class="tarjeta">
-      <h2>Sesión</h2>
+    <CardioForm fecha={fechaElegida} titulo={tituloFecha} alGuardar={refrescar} />
+  {:else}
+  <section class="tarjeta">
+    <h2>{tituloFecha}</h2>
+    {#if aviso}<p class="pos">{aviso}</p>{/if}
+    {#if delDia.length}
+      {#each delDia as g}
+        <button class="principal" disabled={abriendo !== null} onclick={() => abrirSesion(g.id)}>
+          {abriendo === g.id ? 'Abriendo…' : `Editar ${g.dia}`}
+        </button>
+      {/each}
+    {:else if !plan || dias.length === 0}
       <p class="dim">
         Todavía no hay plan. Armalo en <button class="enlace" onclick={() => irAPlan?.()}>Plan</button> y la sesión se llena sola.
       </p>
-    </section>
-  {:else}
-  <section class="tarjeta">
-    <h2>Sesión</h2>
-    {#if aviso}<p class="pos">{aviso}</p>{/if}
-    <label>
-      Fecha del entrenamiento
-      <input
-        type="date"
-        max={hoy}
-        value={fechaElegida}
-        onchange={(ev) => {
-          if (!ev.currentTarget.value) return;
-          fechaElegida = ev.currentTarget.value;
-          diaElegido = ''; // el día del plan se vuelve a sugerir según la fecha
-        }}
-      />
-    </label>
-    <div class="dias-plan" role="radiogroup" aria-label="Día del plan">
-      <span class="dim chico-txt">Día del plan</span>
-      {#each dias as d}
-        <button
-          class="diaop"
-          class:activo={d.nombre === dia}
-          role="radio"
-          aria-checked={d.nombre === dia}
-          onclick={() => (diaElegido = d.nombre)}
-        >
-          <b>{d.nombre}{d.nombre === diaSugerido ? (fechaElegida === hoy ? ' · toca hoy' : ' · toca ese día') : ''}</b>
-          <span>{musculosDe(d)}</span>
-        </button>
-      {/each}
-    </div>
-    <button class="principal" onclick={empezar}>Empezar sesión</button>
+    {:else}
+      {#snippet textoDia(d: DiaPlan)}
+        {@const hechas = hechasEnSemana(marcas, fechaElegida, d.nombre)}
+        <b>{d.nombre}</b>
+        <span>{faltan.includes(d) ? 'Pendiente esta semana' : `Ya hecha el ${hechas.map(fechaCorta).join(' y ')}`} · {musculosDe(d)}</span>
+      {/snippet}
+      <div class="dias-plan">
+        {#each dias.filter((d) => d.nombre === dia) as d}
+          <button class="diaop activo desplegar" aria-expanded={diasAbierto} onclick={() => (diasAbierto = !diasAbierto)}>
+            <span class="flecha" aria-hidden="true">{diasAbierto ? '▴' : '▾'}</span>
+            {@render textoDia(d)}
+          </button>
+        {/each}
+        {#if diasAbierto}
+          {#each opciones.filter((d) => d.nombre !== dia) as d}
+            <button class="diaop" onclick={() => { diaElegido = d.nombre; diasAbierto = false; }}>
+              {@render textoDia(d)}
+            </button>
+          {/each}
+        {/if}
+      </div>
+      <button class="principal" onclick={empezar}>Empezar sesión</button>
+    {/if}
   </section>
   {/if}
 
@@ -368,10 +420,11 @@
 {:else}
   <header class="cab">
     {#if borrador.id !== undefined}<div class="alerta chico-txt">Editando una sesión guardada</div>{/if}
-    <input type="date" class="fecha" max={hoy} bind:value={borrador.fecha} aria-label="Fecha" />
-    <h2 class="dia">{borrador.dia}</h2>
-    <div class="dim">{musculosHoy.length ? musculosHoy.join(' · ') : 'Todavía sin series cargadas'}</div>
-    <div class="dim num">{total.ejercicios} de {borrador.ejercicios.length} ejercicios</div>
+    <div class="cab-titulo">
+      <h2 class="dia">{borrador.dia}</h2>
+      <span class="dim num fecha">{fechaCorta(borrador.fecha)}</span>
+    </div>
+    {#if diaPlan}<div class="dim">{musculosDe(diaPlan)}</div>{/if}
   </header>
 
   {#if previa}
@@ -384,7 +437,7 @@
   {#snippet info(e: EjBorrador, i: number, prefijo: string)}
     {@const slot = slotDe(e.slot_id)}
     <div>
-      <div class="titulo">{prefijo}{ej(e.ejercicio_id)?.nombre ?? '?'}</div>
+      <button class="titulo nombre" aria-expanded="true" onclick={() => abrir(null)}>{prefijo}{ej(e.ejercicio_id)?.nombre ?? '?'}</button>
       <div class="dim chico-txt">
         <button class="aparato" aria-expanded={eligiendoAparato === i} onclick={() => (eligiendoAparato = eligiendoAparato === i ? null : i)}>{e.aparato} ▾</button>{#if slot} · <span class="plan">{textoPlan(slot, e)}</span>{/if}
         {#if e.slot_id === null} · <span class="alerta">fuera del plan</span>
@@ -440,7 +493,7 @@
     {#if e.slot_id === null}
       <button class="acc" onclick={() => quitar(i)}>Quitar</button>
     {:else}
-      <button class="acc" onclick={() => { e.estado = 'omitido'; e.marcado = false; }}>Omitir</button>
+      <button class="acc" onclick={() => omitir(i)}>Omitir</button>
     {/if}
   {/snippet}
 
@@ -451,16 +504,35 @@
     </span>
   {/snippet}
 
+  {#snippet fila(bloque: number[], n: number)}
+    {@const lista = bloque.map((i) => borrador!.ejercicios[i])}
+    {@const omitido = lista.every((e) => e.estado === 'omitido')}
+    {@const hecho = lista.every((e) => e.marcado)}
+    {@const nombres = lista.map((e) => ej(e.ejercicio_id)?.nombre ?? '?').join(' + ')}
+    <section class="ej plegado" class:omitido>
+      <button class="tilde" class:on={hecho} aria-pressed={hecho} aria-label="Marcar como hecho" disabled={omitido} onclick={() => tildar(bloque)}>
+        {#if hecho}✓{/if}
+      </button>
+      <button class="titulo nombre" aria-expanded="false" onclick={() => abrir(lista[0])}>
+        {n + 1}. {lista.length > 1 ? 'Superserie: ' : ''}{nombres}
+        {#if omitido}<span class="dim chico-txt">· omitido</span>{/if}
+      </button>
+      {@render flechas(n)}
+    </section>
+  {/snippet}
+
   {#each bloques as bloque, b}
-    {#if juntos(bloque)}
+    {#if juntos(bloque) && !estaAbierto(bloque)}
+      {@render fila(bloque, b)}
+    {:else if juntos(bloque)}
       {@const par = bloque.map((i) => borrador!.ejercicios[i])}
       {@const hechos = par.every((e) => e.marcado)}
-      <section class="ej">
+      <section class="ej" data-abierto>
         <div class="encab">
-          <button class="tilde" class:on={hechos} aria-pressed={hechos} aria-label="Marcar superserie como hecha" onclick={() => par.forEach((e) => (e.marcado = !hechos))}>
+          <button class="tilde" class:on={hechos} aria-pressed={hechos} aria-label="Marcar superserie como hecha" onclick={() => tildar(bloque)}>
             {#if hechos}✓{/if}
           </button>
-          <div class="titulo">{b + 1}. Superserie</div>
+          <button class="titulo nombre" aria-expanded="true" onclick={() => abrir(null)}>{b + 1}. Superserie</button>
         </div>
 
         {#each bloque as i, k}
@@ -498,9 +570,12 @@
         {@const e = borrador.ejercicios[i]}
         {@const slot = slotDe(e.slot_id)}
         {@const cantidad = marcaCantidad(e.series.length, historialEj(e), slot?.series)}
-        <section class="ej" class:omitido={e.estado === 'omitido'}>
+        {#if !estaAbierto([i])}
+          {@render fila([i], b)}
+        {:else}
+        <section class="ej" class:omitido={e.estado === 'omitido'} data-abierto>
           <div class="encab">
-            <button class="tilde" class:on={e.marcado} aria-pressed={e.marcado} aria-label="Marcar como hecho" disabled={e.estado === 'omitido'} onclick={() => (e.marcado = !e.marcado)}>
+            <button class="tilde" class:on={e.marcado} aria-pressed={e.marcado} aria-label="Marcar como hecho" disabled={e.estado === 'omitido'} onclick={() => tildar([i])}>
               {#if e.marcado}✓{/if}
             </button>
             {@render info(e, i, `${b + 1}. `)}
@@ -530,6 +605,7 @@
             {@render flechas(b)}
           </div>
         </section>
+        {/if}
       {/each}
     {/if}
   {/each}
@@ -540,7 +616,7 @@
     {/if}
     <div class="acciones">
       <button class="acc fuerte" onclick={() => (agregando = !agregando)}>{agregando ? 'Cancelar' : '+ Agregar ejercicio'}</button>
-      <button class="acc" onclick={() => borrador?.ejercicios.forEach((x) => { if (x.estado !== 'omitido') x.marcado = true; })}>Marcar todos</button>
+      <button class="acc" onclick={() => { borrador?.ejercicios.forEach((x) => { if (x.estado !== 'omitido') x.marcado = true; }); abrir(null); }}>Marcar todos</button>
     </div>
   </section>
 
@@ -579,14 +655,14 @@
     color: var(--text);
     line-height: 1.05;
   }
+  .cab-titulo {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
   .fecha {
-    width: auto;
-    justify-self: start;
-    min-height: 0;
-    padding: 2px 0;
-    background: transparent;
-    border: 0;
-    color: var(--text-dim);
+    flex: none;
     font-size: 0.9rem;
   }
   .encab {
@@ -649,6 +725,17 @@
   .diaop.activo span {
     color: var(--on-accent);
   }
+  .desplegar {
+    position: relative;
+    padding-right: 36px;
+  }
+  .diaop .flecha {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+  }
   .fila-hist {
     width: 100%;
     background: transparent;
@@ -667,6 +754,34 @@
   }
   .chico-txt {
     font-size: 0.82rem;
+  }
+  .nombre {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    min-height: 30px;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+    color: var(--text);
+    font-weight: 600;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .plegado {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .plegado .nombre {
+    font-size: 1.1rem;
+  }
+  .plegado .tilde {
+    margin-top: 0;
+  }
+  [data-abierto] {
+    scroll-margin: 12px 0 90px;
   }
   .aparato {
     min-height: 30px;
