@@ -4,8 +4,13 @@
   import { aFechaLocal } from '$lib/fechas';
   import { aNumero, aTexto } from '$lib/numeros';
 
-  // La fecha la elige el calendario de Sesión
-  let { fecha, titulo, alGuardar }: { fecha: string; titulo: string; alGuardar: () => void } = $props();
+  // La fecha la elige el calendario de Sesión; `editando` es la actividad guardada que se está cambiando
+  let {
+    fecha,
+    titulo,
+    alGuardar,
+    editando = $bindable(null)
+  }: { fecha: string; titulo: string; alGuardar: () => void; editando?: number | null } = $props();
 
   type Tipo = 'recuperacion' | 'deporte';
   type Actividad = { id: number; nombre: string; met: number; estimado: boolean; tipo: Tipo };
@@ -54,6 +59,71 @@
   let error = $state('');
   let guardando = $state(false);
   let aviso = $state('');
+  let delDia = $state<{ id: number; actividad_id: number | null; duracion_min: number | null }[]>([]);
+  // Lo guardado de la actividad en edición: las kcal solo se recalculan si cambia actividad o duración
+  let original = $state<{ actividad_id: number | null; duracion_min: number | null; kcal: number | null } | null>(null);
+
+  async function cargarDelDia(f: string) {
+    const { data } = await supabase.from('sesion').select('id, actividad_id, duracion_min').eq('fecha', f).eq('tipo', 'cardio').order('id');
+    if (f === fecha) delDia = data ?? [];
+  }
+
+  function limpiar() {
+    original = null;
+    minutos = '';
+    nota = '';
+    nombreNueva = '';
+    esfuerzo = null;
+    error = '';
+  }
+
+  function salir() {
+    editando = null;
+    limpiar();
+  }
+
+  $effect(() => {
+    aviso = '';
+    cargarDelDia(fecha);
+  });
+
+  $effect(() => {
+    const id = editando;
+    const f = fecha;
+    if (id === null) return;
+    supabase
+      .from('sesion')
+      .select('fecha, actividad_id, duracion_min, esfuerzo, nota, kcal')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (id !== editando || f !== fecha) return;
+        // si se eligió otro día en el calendario, se sale de la edición
+        if (!data || data.fecha !== f) return salir();
+        original = { actividad_id: data.actividad_id, duracion_min: data.duracion_min, kcal: data.kcal === null ? null : Number(data.kcal) };
+        elegida = data.actividad_id;
+        minutos = String(data.duracion_min ?? '');
+        esfuerzo = data.esfuerzo;
+        nota = data.nota ?? '';
+        aviso = '';
+        error = '';
+      });
+  });
+
+  async function eliminar() {
+    if (editando === null || !confirm('¿Eliminar esta actividad? No se puede deshacer.')) return;
+    guardando = true;
+    const { error: err } = await supabase.from('sesion').delete().eq('id', editando);
+    guardando = false;
+    if (err) {
+      error = err.message;
+      return;
+    }
+    salir();
+    aviso = 'Actividad eliminada.';
+    await cargarDelDia(fecha);
+    alGuardar();
+  }
 
   // Se pide actualizar el peso cuando el último tiene más de un mes
   const haceUnMes = (() => {
@@ -113,26 +183,26 @@
       }
       actividadId = data.id;
     }
-    const { error: err } = await supabase.from('sesion').insert({
-      fecha,
-      tipo: 'cardio',
+    const datos = {
       actividad_id: actividadId,
       duracion_min: Math.round(min),
       esfuerzo,
-      kcal,
+      kcal: original && original.actividad_id === actividadId && original.duracion_min === Math.round(min) ? original.kcal : kcal,
       nota: nota.trim() || null
-    });
+    };
+    const { error: err } =
+      editando !== null
+        ? await supabase.from('sesion').update(datos).eq('id', editando)
+        : await supabase.from('sesion').insert({ fecha, tipo: 'cardio', ...datos });
     guardando = false;
     if (err) {
       error = err.message;
       return;
     }
-    minutos = '';
-    nota = '';
-    nombreNueva = '';
-    esfuerzo = null;
-    aviso = 'Actividad guardada.';
+    aviso = editando !== null ? 'Cambios guardados.' : 'Actividad guardada.';
+    salir();
     await cargar();
+    await cargarDelDia(fecha);
     alGuardar();
   }
 </script>
@@ -147,6 +217,15 @@
 <form class="tarjeta" onsubmit={guardar}>
   <h2>Cardio · {titulo}</h2>
   {#if aviso}<p class="pos">{aviso}</p>{/if}
+  {#if editando !== null}
+    <p class="alerta chica">Editando una actividad guardada</p>
+  {:else}
+    {#each delDia as s}
+      <button type="button" class="guardada" onclick={() => (editando = s.id)}>
+        Editar {actividades.find((a) => a.id === s.actividad_id)?.nombre ?? 'Cardio'} · {s.duracion_min ?? '–'} min
+      </button>
+    {/each}
+  {/if}
   <div class="fila" class:tres={elegida === OTRA}>
     <label>
       Actividad
@@ -202,10 +281,27 @@
     <p class="dim chica">Actualizá tu peso en Nutrición → Cuerpo para calcular tus kcal.</p>
   {/if}
   {#if error}<p class="error">{error}</p>{/if}
-  <button class="principal" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar actividad'}</button>
+  <button class="principal" disabled={guardando}>{guardando ? 'Guardando…' : editando !== null ? 'Guardar cambios' : 'Guardar actividad'}</button>
+  {#if editando !== null}
+    <button type="button" class="suelto" onclick={salir}>Salir sin guardar</button>
+    <button type="button" class="suelto error" disabled={guardando} onclick={eliminar}>Eliminar actividad</button>
+  {/if}
 </form>
 
 <style>
+  .guardada {
+    width: 100%;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .suelto {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .suelto:not(.error) {
+    color: var(--accent);
+  }
   .tipo {
     margin: -6px 0 0;
   }

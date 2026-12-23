@@ -6,15 +6,16 @@
   import { supabase } from '$lib/supabase';
   import { auth } from '$lib/sesion.svelte';
   import { NOMBRE_APP } from '$lib/marca';
+  import Iconos from '$lib/Iconos.svelte';
 
   let { children } = $props();
 
   const pestanas = [
-    { href: '/', nombre: 'Inicio' },
-    { href: '/entrenamiento', nombre: 'Entreno' },
-    { href: '/sueno', nombre: 'Sueño' },
-    { href: '/nutricion', nombre: 'Nutrición' }
-  ];
+    { href: '/', nombre: 'Inicio', icono: 'casa' },
+    { href: '/entrenamiento', nombre: 'Entreno', icono: 'mancuerna' },
+    { href: '/sueno', nombre: 'Sueño', icono: 'luna' },
+    { href: '/nutricion', nombre: 'Nutrición', icono: 'plato' }
+  ] as const;
 
   onMount(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -67,7 +68,9 @@
   {#if auth.user}
     <nav class="pestanas">
       {#each pestanas as p}
-        <a href={p.href} class:actual={esActual(p.href)}>{p.nombre}</a>
+        <a href={p.href} class:actual={esActual(p.href)} aria-label={p.nombre}>
+          <Iconos nombre={p.icono} tam={30} relleno />
+        </a>
       {/each}
     </nav>
   {/if}

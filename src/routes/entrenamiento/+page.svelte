@@ -43,7 +43,6 @@
   function duracion(i: number): string {
     const hasta = i === 0 ? hoyLocal() : versiones[i - 1].desde;
     const dias = Math.round((Date.parse(hasta) - Date.parse(versiones[i].desde)) / 86_400_000);
-    if (dias < 1) return 'menos de 1 día';
     if (dias < 14) return dias === 1 ? '1 día' : `${dias} días`;
     return `${Math.floor(dias / 7)} semanas`;
   }
@@ -155,7 +154,7 @@
                 <span>v{v.numero}{v.numero === plan.version ? ' · activa' : ''}</span>
                 <span class="dim num">{duracion(i)}</span>
               </div>
-              <span class="dim chica">{focoDe(v.plan, catalogo).map((f) => f.nombre).join(' · ')}</span>
+              <span class="dim chica">{focoDe(v.plan, catalogo, 3).map((f) => f.nombre).join(' · ')}</span>
             </div>
           {/each}
         </div>

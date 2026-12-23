@@ -4,8 +4,9 @@
   import { fechaCorta, hoyLocal } from '$lib/fechas';
   import { aNumero, aTexto } from '$lib/numeros';
   import CardioForm from '$lib/CardioForm.svelte';
+  import { supabase } from '$lib/supabase';
   import Calendario from '$lib/Calendario.svelte';
-  import { cargarMarcas, hechasEnSemana, pendiente as faltaEnSemana, type Marcas } from '$lib/calendario';
+  import { cargarMarcas, pendiente as faltaEnSemana, type Marcas } from '$lib/calendario';
   import SelectorEjercicio from '$lib/SelectorEjercicio.svelte';
   import SubNav from '$lib/SubNav.svelte';
   import { APARATOS, type Catalogo, type DiaPlan, type Plan } from '$lib/plan';
@@ -40,6 +41,7 @@
   let diasAbierto = $state(false);
   let fechaElegida = $state(hoyLocal());
   let marcas = $state<Marcas>(new Map());
+  let cardioEditando = $state<number | null>(null);
   let agregando = $state(false);
   let modo = $state<'gimnasio' | 'cardio'>('gimnasio');
   let cambiando = $state<number | null>(null); // índice del ejercicio que se está cambiando
@@ -62,6 +64,13 @@
   const opciones = $derived([...faltan, ...dias.filter((d) => !faltan.includes(d))]);
   const delDia = $derived(marcas.get(fechaElegida)?.gym ?? []);
   const tituloFecha = $derived(`${fechaElegida === hoy ? 'Hoy, ' : ''}${fechaCorta(fechaElegida)}`);
+
+  /** Día y mes de la última vez que se hizo esa sesión, hasta la fecha elegida. */
+  function ultimaVez(nombre: string): string {
+    let ultima = '';
+    for (const [f, m] of marcas) if (f <= fechaElegida && f > ultima && m.gym.some((g) => g.dia === nombre)) ultima = f;
+    return ultima && `${ultima.slice(8)}/${ultima.slice(5, 7)}`;
+  }
 
   async function refrescar() {
     [historial, marcas] = await Promise.all([cargarHistorial(catalogo, cuantas), cargarMarcas()]);
@@ -198,6 +207,30 @@
     anteriores = await cargarAnteriores(b.ejercicios.map((e) => e.ejercicio_id));
     borrador = b;
     abrir(null);
+  }
+
+  function editarCardio(id: number, fecha: string) {
+    fechaElegida = fecha;
+    modo = 'cardio';
+    cardioEditando = id;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function eliminar() {
+    if (borrador?.id === undefined || !confirm('¿Eliminar esta sesión con todas sus series? No se puede deshacer.')) return;
+    guardando = true;
+    error = '';
+    const r = await supabase.from('sesion').delete().eq('id', borrador.id);
+    guardando = false;
+    if (r.error) {
+      error = r.error.message;
+      return;
+    }
+    borrador = null;
+    cambiando = null;
+    aviso = 'Sesión eliminada.';
+    await refrescar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function verMas() {
@@ -353,7 +386,7 @@
   />
 
   {#if modo === 'cardio'}
-    <CardioForm fecha={fechaElegida} titulo={tituloFecha} alGuardar={refrescar} />
+    <CardioForm fecha={fechaElegida} titulo={tituloFecha} alGuardar={refrescar} bind:editando={cardioEditando} />
   {:else}
   <section class="tarjeta">
     <h2>{tituloFecha}</h2>
@@ -370,9 +403,9 @@
       </p>
     {:else}
       {#snippet textoDia(d: DiaPlan)}
-        {@const hechas = hechasEnSemana(marcas, fechaElegida, d.nombre)}
-        <b>{d.nombre}</b>
-        <span>{faltan.includes(d) ? 'Pendiente esta semana' : `Ya hecha el ${hechas.map(fechaCorta).join(' y ')}`} · {musculosDe(d)}</span>
+        {@const ultima = ultimaVez(d.nombre)}
+        <b>{d.nombre}{#if ultima}<small>&nbsp;· Última vez: {ultima}</small>{/if}</b>
+        <span>{musculosDe(d)}</span>
       {/snippet}
       <div class="dias-plan">
         {#each dias.filter((d) => d.nombre === dia) as d}
@@ -402,13 +435,13 @@
           {#if h.tipo === 'gimnasio'}
             <button class="item fila-hist" disabled={abriendo !== null} onclick={() => abrirSesion(h.id)}>
               <span>{h.dia} <span class="dim">· {fechaCorta(h.fecha)}</span></span>
-              <span class="dim num">{abriendo === h.id ? 'abriendo…' : h.cumplimiento !== null ? `${h.cumplimiento}% ›` : `${h.ejercicios} ejerc. · ${h.series} series ›`}</span>
+              <span class="dim num">{abriendo === h.id ? 'abriendo…' : h.cumplimiento !== null ? `${h.cumplimiento}% ›` : '– ›'}</span>
             </button>
           {:else}
-            <div class="item">
+            <button class="item fila-hist" onclick={() => editarCardio(h.id, h.fecha)}>
               <span>{h.dia} <span class="dim">· {fechaCorta(h.fecha)}</span></span>
-              <span class="dim num">{h.minutos ?? '–'} min{h.kcal ? ` · ≈${Math.round(h.kcal)} kcal` : ''}</span>
-            </div>
+              <span class="dim num">{h.minutos ?? '–'} min ›</span>
+            </button>
           {/if}
         {/each}
       </div>
@@ -630,10 +663,16 @@
       {guardando ? 'Guardando…' : borrador.id !== undefined ? `Guardar cambios · ${total.series} series` : `Guardar · ${total.series} series`}
     </button>
     <button class="enlace" onclick={descartar}>{borrador.id !== undefined ? 'Salir sin guardar' : 'Descartar'}</button>
+    {#if borrador.id !== undefined}
+      <button class="enlace error" disabled={guardando} onclick={eliminar}>Eliminar sesión</button>
+    {/if}
   </section>
 {/if}
 
 <style>
+  .enlace.error {
+    color: var(--neg);
+  }
   .enlace {
     display: inline;
     background: none;
@@ -714,6 +753,10 @@
   .diaop b {
     display: block;
     font-weight: 600;
+  }
+  .diaop small {
+    font-size: 0.82rem;
+    font-weight: 400;
   }
   .diaop span {
     display: block;

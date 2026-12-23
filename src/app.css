@@ -223,16 +223,8 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  text-align: center;
-  padding: 14px 4px;
+  padding: 11px 4px;
   color: var(--text-dim);
-  text-decoration: none;
-  font-family: var(--font-title);
-  text-transform: var(--titulo-mayus);
-  letter-spacing: var(--titulo-espaciado);
-  font-size: 1rem;
-  font-weight: 600;
 }
 .pestanas a.actual {
   background: var(--nav-activa-bg);

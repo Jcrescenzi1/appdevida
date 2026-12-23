@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Cabecera from '$lib/Cabecera.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '$lib/supabase';
   import { haceDias, hoyLocal, fechaCorta } from '$lib/fechas';
@@ -91,7 +92,7 @@
 </script>
 
 <main class="pagina">
-  <h1>Inicio</h1>
+  <Cabecera titulo="Inicio" icono="casa" />
 
   <section class="tarjeta resumen">
     <h2>Puntaje de hoy</h2>

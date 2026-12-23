@@ -8,6 +8,10 @@
 
   const hoy = hoyLocal();
   let mes = $state(fecha.slice(0, 7));
+  // si la fecha cambia desde afuera (historial), el calendario va a ese mes
+  $effect(() => {
+    mes = fecha.slice(0, 7);
+  });
   const titulo = $derived.by(() => {
     const [y, m] = mes.split('-').map(Number);
     return `${new Date(y, m - 1, 1).toLocaleDateString('es-AR', { month: 'long' })} ${y}`;
