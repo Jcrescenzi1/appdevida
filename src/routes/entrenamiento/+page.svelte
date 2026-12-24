@@ -15,6 +15,7 @@
     spwDe,
     type Catalogo,
     type Plan,
+    type SlotPlan,
     type VersionPlan
   } from '$lib/plan';
   import { diaDeFecha } from '$lib/entreno';
@@ -37,6 +38,17 @@
     const dias = plan?.dias ?? [];
     const nombre = diaElegido || (plan ? diaDeFecha(plan, hoyLocal()) : '');
     return dias.find((d) => d.nombre === nombre) ?? dias[0];
+  });
+
+  // Cada renglón del detalle es un ejercicio o una superserie (consecutivos con el mismo número)
+  const bloques = $derived.by(() => {
+    const out: SlotPlan[][] = [];
+    for (const x of detalle?.slots ?? []) {
+      const ultimo = out[out.length - 1];
+      if (ultimo && x.superserie && ultimo[0].superserie === x.superserie) ultimo.push(x);
+      else out.push([x]);
+    }
+    return out;
   });
 
   /** Cuánto estuvo vigente la versión i (la lista va de la más nueva a la más vieja). */
@@ -68,6 +80,13 @@
 
   const nombreEj = (id: number) => catalogo?.ejercicios.find((e) => e.id === id)?.nombre ?? '?';
 </script>
+{#snippet renglon(s: SlotPlan, prefijo: string)}
+  <span>{prefijo}{nombreEj(s.ejercicio_id)}</span>
+  <span class="dim num">
+    {s.series}×{s.reps}{s.aparato === 'Peso corporal' ? (s.peso_kg ? ` · +${s.peso_kg} kg` : ' · PC') : s.peso_kg ? ` · ${s.peso_kg} kg${s.aparato === 'Mancuerna' ? ' c/u' : ''}` : ''}
+  </span>
+{/snippet}
+
 
 <main class="pagina">
   <Cabecera titulo="Entrenamiento" icono="mancuerna" />
@@ -134,13 +153,17 @@
           {/each}
         {/if}
         <div class="lista">
-          {#each detalle.slots as s, i}
-            <div class="item">
-              <span>{i + 1}. {nombreEj(s.ejercicio_id)}</span>
-              <span class="dim num">
-                {s.series}×{s.reps}{s.aparato === 'Peso corporal' ? (s.peso_kg ? ` · +${s.peso_kg} kg` : ' · PC') : s.peso_kg ? ` · ${s.peso_kg} kg${s.aparato === 'Mancuerna' ? ' c/u' : ''}` : ''}
-              </span>
-            </div>
+          {#each bloques as bloque, n}
+            {#if bloque.length > 1}
+              <div class="item grupo">
+                <span>{n + 1}. Superserie</span>
+                {#each bloque as x, k}
+                  <div>{@render renglon(x, `${'abcdefgh'[k]}. `)}</div>
+                {/each}
+              </div>
+            {:else}
+              <div class="item">{@render renglon(bloque[0], `${n + 1}. `)}</div>
+            {/if}
           {/each}
         </div>
       </section>
@@ -172,6 +195,17 @@
 {/if}
 
 <style>
+  .lista .item.grupo {
+    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: 6px;
+  }
+  .lista .item.grupo div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding-left: 18px;
+  }
   .titulo-plan {
     font-family: var(--font-title);
     text-transform: var(--titulo-mayus);
