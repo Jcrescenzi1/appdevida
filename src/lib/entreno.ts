@@ -137,6 +137,14 @@ export function ajustarCantidad(series: SerieBorrador[], n: number): SerieBorrad
   return Array.from({ length: n }, (_, i) => ({ ...series[Math.min(i, series.length - 1)] }));
 }
 
+/** Completa con filas vacías (no se guardan si quedan así) hasta que todos tengan las mismas series. */
+export function igualarConVacias(ejercicios: EjBorrador[]) {
+  const n = Math.max(...ejercicios.map((e) => e.series.length));
+  for (const e of ejercicios) {
+    while (e.series.length < n) e.series.push({ reps: null, carga: null, seg: null, plan_reps: null, plan_carga: null });
+  }
+}
+
 /** En una superserie los dos ejercicios llevan la misma cantidad de series (la mayor). */
 function igualarSuperseries(ejercicios: EjBorrador[]): EjBorrador[] {
   for (const e of ejercicios) {
@@ -374,7 +382,7 @@ export async function cargarSesion(id: number, plan: Plan | null): Promise<Borra
     : { data: [] as never[] };
   const slots = plan?.dias.flatMap((d) => d.slots) ?? [];
   const dia = plan?.dias.find((d) => d.id === ses.plantilla_id)?.nombre ?? 'Sesión';
-  return {
+  const borrador: Borrador = {
     id: ses.id,
     duracion_min: ses.duracion_min,
     fecha: ses.fecha,
@@ -406,6 +414,11 @@ export async function cargarSesion(id: number, plan: Plan | null): Promise<Borra
       };
     })
   };
+  // Las filas vacías no se guardan: se reponen para que cada superserie quede pareja
+  for (const e of borrador.ejercicios) {
+    if (e.superserie) igualarConVacias(borrador.ejercicios.filter((x) => x.superserie === e.superserie));
+  }
+  return borrador;
 }
 
 // ---------- Borrador local: para no perder la sesión si se cierra o recarga la app en el gym ----------

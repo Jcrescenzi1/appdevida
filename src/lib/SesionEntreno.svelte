@@ -12,6 +12,7 @@
   import { APARATOS, type Catalogo, type DiaPlan, type Plan } from '$lib/plan';
   import {
     ajustarCantidad,
+    igualarConVacias,
     armarBorrador,
     cargarAnteriores,
     cargarHistorial,
@@ -341,6 +342,29 @@
     eligiendoAparato = null;
   }
 
+  /** Con quién se puede unir el bloque n: el ejercicio suelto de abajo o, si no hay, el de arriba. */
+  function vecino(n: number): number | null {
+    const sirve = (b?: number[]) => b?.length === 1 && borrador!.ejercicios[b[0]].estado !== 'omitido';
+    return sirve(bloques[n + 1]) ? n + 1 : sirve(bloques[n - 1]) ? n - 1 : null;
+  }
+
+  /** Une dos ejercicios en superserie solo en esta sesión; el plan no cambia. */
+  function unir(n: number) {
+    const m = vecino(n);
+    if (!borrador || m === null) return;
+    const [a, b] = [Math.min(n, m), Math.max(n, m)].map((x) => borrador!.ejercicios[bloques[x][0]]);
+    const numero = Math.max(0, ...borrador.ejercicios.map((x) => x.superserie ?? 0)) + 1;
+    a.superserie = b.superserie = numero;
+    igualarConVacias([a, b]);
+    cambiando = null;
+    eligiendoAparato = null;
+  }
+
+  function separar(bloque: number[]) {
+    for (const i of bloque) borrador!.ejercicios[i].superserie = null;
+    abrir(borrador!.ejercicios[bloque[0]]);
+  }
+
   function agregarSerie(e: EjBorrador) {
     e.series.push({ ...(e.series[e.series.length - 1] ?? { reps: null, carga: null, seg: null, plan_reps: null, plan_carga: null }) });
   }
@@ -595,6 +619,7 @@
 
         <div class="acciones">
           <button class="acc fuerte" onclick={() => par.forEach(agregarSerie)}>+ Serie</button>
+          <button class="acc" onclick={() => separar(bloque)}>Separar</button>
           {@render flechas(b)}
         </div>
       </section>
@@ -634,6 +659,9 @@
             {:else}
               <button class="acc fuerte" onclick={() => agregarSerie(e)}>+ Serie</button>
               {@render propias(e, i)}
+              {#if bloque.length === 1 && vecino(b) !== null}
+                <button class="acc" onclick={() => unir(b)}>Unir en superserie</button>
+              {/if}
             {/if}
             {@render flechas(b)}
           </div>

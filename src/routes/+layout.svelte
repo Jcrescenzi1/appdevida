@@ -28,6 +28,15 @@
     return () => data.subscription.unsubscribe();
   });
 
+  // La app arrancó: se saca la pantalla de arranque de app.html
+  $effect(() => {
+    if (!auth.listo) return;
+    document.getElementById('arranque')?.remove();
+    try {
+      sessionStorage.removeItem('arranque-reintento');
+    } catch {}
+  });
+
   // Redirecciones según haya sesión o no
   $effect(() => {
     if (!auth.listo) return;
