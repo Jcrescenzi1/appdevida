@@ -1,19 +1,20 @@
 Músculo,Dataset (EN),Ejercicios primarios (Incluir = Sí),MV,MEV,MAV,MRV,Rango RP (series/semana),Fuente / nota
-Abdomen,abdominals,10,2,2,8,16,MV 0-4 | MEV 0-4 | MAV 4-12 | MRV 12-20,rpstrength.com/ab-training
+Abdomen,abdominals,11,2,2,8,16,MV 0-4 | MEV 0-4 | MAV 4-12 | MRV 12-20,rpstrength.com/ab-training
 Abductores,abductors,1,,,,,,Sin valores RP
 Aductores,adductors,2,,,,,,Sin valores RP
 Antebrazos,forearms,4,2,4,16,27,MV 0-4 | MEV 0-8 | MAV 8-24 | MRV 24-30,rpstrength.com/expert-advice/forearm-growth-training-tips
 Bíceps,biceps,5,7,9,17,23,MV 6-8 | MEV 8-10 | MAV 14-20 | MRV 20-26,rpstrength.com/bicep-training-tips-hypertrophy
 Cuello,neck,4,,,,,,Sin valores RP
-Cuádriceps,quadriceps,26,3,5,10,16,MV 2-4 | MEV 4-6 | MAV 6-14 | MRV 14-18,rpstrength.com/quad-training-tips-hypertrophy
-Dorsales,lats,6,3,5,,10,Espalda RP: MV 6 | MEV 10 | MRV 20 (2 sesiones/sem). Acá: mitad para cada músculo,help.rpstrength.com Back (actualizado 15-ago-2025). Referencia general de espalda repartida mitad y mitad entre Dorsales y Espalda media
-Espalda media,middle back,6,3,5,,10,Espalda RP: MV 6 | MEV 10 | MRV 20 (2 sesiones/sem). Acá: mitad para cada músculo,help.rpstrength.com Back (actualizado 15-ago-2025). Referencia general de espalda repartida mitad y mitad entre Dorsales y Espalda media
-Gemelos,calves,3,3,5,11,20,MV 2-4 | MEV 4-6 | MAV 6-16 | MRV 16-24,rpstrength.com/calves-training-tips-hypertrophy
-Glúteos,glutes,5,4,7,16,27,MV 2-6 | MEV 6-8 | MAV 8-24 | MRV 24-30,rpstrength.com/glute-training-tips-hypertrophy — El texto de RP dice que el MEV directo puede ser 0; la tabla dice 6-8
-Hombros,shoulders,13,2,2,8,16,MV 0-4 | MEV 0-4 | MAV 4-12 | MRV 12-20,rpstrength.com/rearside-delt-tips-hypertrophy — Uso los valores de la página de deltoides lateral/posterior (la página los marca como valores generales)
-Isquiotibiales,hamstrings,12,1,3,5,11,MV 0-2 | MEV 2-4 | MAV 2-8 | MRV 8-14,rpstrength.com/expert-advice/hamstring-size-training-tips
+Cuádriceps,quadriceps,23,3,5,10,16,MV 2-4 | MEV 4-6 | MAV 6-14 | MRV 14-18,rpstrength.com/quad-training-tips-hypertrophy
+Espalda,,12,6,10,,20,MV 6 | MEV 10 | MRV 20 (2 sesiones/sem),help.rpstrength.com Back (actualizado 15-ago-2025). Une los ex Dorsales y Espalda media
+Gemelos,calves,2,3,5,11,20,MV 2-4 | MEV 4-6 | MAV 6-16 | MRV 16-24,rpstrength.com/calves-training-tips-hypertrophy
+Glúteos,glutes,5,,,,,MV 2-6 | MEV 6-8 | MAV 8-24 | MRV 24-30,Sin marcar por decisión (23/12/2026): no es objetivo
+Hombro anterior,,8,0,0,6,10,MV 0-2 | MEV 0-2 | MAV 4-8 | MRV 8-12,rpstrength.com front-delt-hypertrophy-training-tips (MV y MEV en 0: RP dice que no hace falta trabajo directo)
+Hombro lateral,,2,4,7,16,27,MV 2-6 | MEV 6-8 | MAV 8-24 | MRV 24-30,rpstrength.com side-delt-hypertrophy-training-tips
+Hombro posterior,,3,2,2,8,16,MV 0-4 | MEV 0-4 | MAV 4-12 | MRV 12-20,rpstrength.com rear-delt-hypertrophy-training-tips
+Isquiotibiales,hamstrings,11,1,3,5,11,MV 0-2 | MEV 2-4 | MAV 2-8 | MRV 8-14,rpstrength.com/expert-advice/hamstring-size-training-tips
 Lumbares,lower back,3,,,,,,Sin valores RP
-Pecho,chest,8,3,5,11,20,MV 2-4 | MEV 4-6 | MAV 6-16 | MRV 16-24,rpstrength.com/chest-training-tips-hypertrophy
+Pecho,chest,7,3,5,11,20,MV 2-4 | MEV 4-6 | MAV 6-16 | MRV 16-24,rpstrength.com/chest-training-tips-hypertrophy
 Tibiales,tibialis (nuevo),1,,,,,,Sin valores RP
-Trapecios,traps,4,2,2,8,16,MV 0-4 | MEV 0-4 | MAV 4-12 | MRV 12-20,rpstrength.com/trap-training-tips-hypertrophy
+Trapecios,traps,1,2,2,8,16,MV 0-4 | MEV 0-4 | MAV 4-12 | MRV 12-20,rpstrength.com/trap-training-tips-hypertrophy
 Tríceps,triceps,7,2,5,11,18,MV 0-4 | MEV 4-6 | MAV 6-16 | MRV 16-20,rpstrength.com/triceps-hypertrophy-training-tips

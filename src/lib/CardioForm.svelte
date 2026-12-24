@@ -32,7 +32,7 @@
     'Máximo, no dabas un paso más.'
   ];
 
-  // Valores iniciales. Solo fútbol tiene fuente verificada (Compendium of Physical Activities 2024, fútbol casual 7,0);
+  // Valores iniciales. Con fuente (Compendium of Physical Activities 2024): fútbol casual, escalada, básquet y tenis;
   // el resto son aproximaciones marcadas como estimadas. kcal = MET × kg × horas.
   const INICIALES: { nombre: string; met: number; estimado: boolean; tipo: Tipo }[] = [
     { nombre: 'Caminata', met: 3.5, estimado: true, tipo: 'recuperacion' },
@@ -43,7 +43,11 @@
     { nombre: 'Carrera', met: 9.8, estimado: true, tipo: 'deporte' },
     { nombre: 'HIIT', met: 8, estimado: true, tipo: 'deporte' },
     { nombre: 'Natación', met: 6, estimado: true, tipo: 'deporte' },
-    { nombre: 'Ciclismo', met: 7.5, estimado: true, tipo: 'deporte' }
+    { nombre: 'Ciclismo', met: 7.5, estimado: true, tipo: 'deporte' },
+    { nombre: 'Escalada', met: 8, estimado: false, tipo: 'deporte' },
+    { nombre: 'Básquet', met: 7.5, estimado: false, tipo: 'deporte' },
+    { nombre: 'Tenis', met: 6.8, estimado: false, tipo: 'deporte' },
+    { nombre: 'Pádel', met: 6, estimado: true, tipo: 'deporte' }
   ];
   const OTRA = -1;
 

@@ -4,6 +4,7 @@
   import SubNav from '$lib/SubNav.svelte';
   import {
     APARATOS,
+    CONTAR_SECUNDARIOS,
     ESTILOS_BASE,
     DIAS_SEMANA,
     DIA_NOMBRE,
@@ -196,7 +197,7 @@
   }
 
   function secundarios(ejercicioId: number): string {
-    return catalogo.secundarios
+    return (CONTAR_SECUNDARIOS ? catalogo.secundarios : [])
       .filter((s) => s.ejercicio_id === ejercicioId)
       .map((s) => `${nombreMusculo(s.musculo_id)} ×${s.factor}`)
       .join(', ');
@@ -336,7 +337,7 @@
               </div>
             {/each}
           </div>
-          <p class="dim chica">Directas ×1 · secundarias × su factor · multiplicadas por los días por semana.</p>
+          <p class="dim chica">Series directas · multiplicadas por los días por semana.</p>
         {/if}
       </section>
 

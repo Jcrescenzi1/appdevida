@@ -62,7 +62,7 @@ export function puntajeHoras(min: number): number {
   if (min > 540 && min <= 600) return 90;
   if (min > 600 && min <= 660) return 80;
   if (min > 660 && min <= 720) return 70;
-  if (min > 720) return 40;
+  if (min > 720) return 60;
   if (min >= 360) return 60;
   if (min >= 300) return 30;
   return 0;

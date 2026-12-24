@@ -119,7 +119,7 @@
       <section class="tarjeta resumen">
         <div>
           <div class="grande titulo-plan">Plan actual: {plan.estilo}</div>
-          <div class="dim">v{plan.version} activa · {spwDe(plan)} sesiones por semana</div>
+          <div class="dim">{spwDe(plan)} sesiones por semana</div>
         </div>
         {#if plan.estilo !== 'Freestyle'}
           <div class="semana">

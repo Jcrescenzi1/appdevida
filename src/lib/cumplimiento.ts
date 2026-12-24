@@ -1,9 +1,9 @@
 /** Cumplimiento de una sesión: series hechas contra las planificadas para ese día, músculo por músculo. */
-import type { Ejercicio, Secundario } from './plan';
+import { CONTAR_SECUNDARIOS, type Ejercicio, type Secundario } from './plan';
 
 export type SeriesDe = { ejercicio_id: number; series: number };
 
-/** Series por músculo: directas ×1, secundarias × su factor (igual que en Cobertura). */
+/** Series por músculo: solo directas (igual que en Cobertura, ver CONTAR_SECUNDARIOS). */
 function porMusculo(lista: SeriesDe[], ejercicios: Ejercicio[], secundarios: Secundario[]): Map<number, number> {
   const out = new Map<number, number>();
   const sumar = (id: number, v: number) => out.set(id, (out.get(id) ?? 0) + v);
@@ -11,7 +11,7 @@ function porMusculo(lista: SeriesDe[], ejercicios: Ejercicio[], secundarios: Sec
     const e = ejercicios.find((y) => y.id === x.ejercicio_id);
     if (!e) continue;
     sumar(e.musculo_id, x.series);
-    for (const s of secundarios) if (s.ejercicio_id === e.id) sumar(s.musculo_id, x.series * s.factor);
+    for (const s of CONTAR_SECUNDARIOS ? secundarios : []) if (s.ejercicio_id === e.id) sumar(s.musculo_id, x.series * s.factor);
   }
   return out;
 }

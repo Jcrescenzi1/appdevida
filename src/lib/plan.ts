@@ -31,6 +31,12 @@ export type Ejercicio = {
 
 export type Secundario = { ejercicio_id: number; musculo_id: number; factor: number };
 
+/**
+ * RP define sus rangos con series directas, así que hoy los secundarios NO se usan.
+ * El mapeo (tabla ejercicio_secundario y catálogo) se conserva; con true vuelve a contar.
+ */
+export const CONTAR_SECUNDARIOS: boolean = false;
+
 export type Catalogo = {
   musculos: Musculo[];
   ejercicios: Ejercicio[];
@@ -190,11 +196,11 @@ export function frecuencia(plan: Plan, dia: string): number {
   return DIAS_SEMANA.filter((d) => plan.calendario[d] === dia).length;
 }
 
-/** Series por semana de cada músculo (id) según el plan: directas ×1, secundarias × su factor. */
+/** Series por semana de cada músculo (id) según el plan. Ver CONTAR_SECUNDARIOS. */
 export function seriesPorSemana(plan: Plan, cat: Catalogo): Map<number, number> {
   const ej = new Map(cat.ejercicios.map((e) => [e.id, e]));
   const secs = new Map<number, Secundario[]>();
-  for (const s of cat.secundarios) {
+  for (const s of CONTAR_SECUNDARIOS ? cat.secundarios : []) {
     const l = secs.get(s.ejercicio_id) ?? [];
     l.push(s);
     secs.set(s.ejercicio_id, l);
@@ -305,8 +311,8 @@ export const ESTILOS_BASE: EstiloBase[] = [
     descripcion: 'Push · Pull · Piernas: 3 plantillas, empuje, tirón y piernas',
     spw: 3,
     dias: [
-      { nombre: 'Push', bolsas: ['Pecho|Compuesto', 'Hombros|Compuesto', 'Pecho|Localizado', 'Hombros|Localizado', 'Tríceps|Localizado'] },
-      { nombre: 'Pull', bolsas: ['Dorsales|Compuesto', 'Espalda media|Compuesto', 'Espalda media|Localizado', 'Bíceps|Localizado'] },
+      { nombre: 'Push', bolsas: ['Pecho|Compuesto', 'Hombro anterior|Compuesto', 'Pecho|Localizado', 'Hombro lateral|Localizado', 'Tríceps|Localizado'] },
+      { nombre: 'Pull', bolsas: ['Espalda|Compuesto', 'Espalda|Compuesto', 'Espalda|Localizado', 'Bíceps|Localizado'] },
       { nombre: 'Piernas', bolsas: ['Cuádriceps|Compuesto', 'Isquiotibiales|Compuesto', 'Cuádriceps|Localizado', 'Isquiotibiales|Localizado', 'Gemelos|Localizado', 'Abdomen|Localizado'] }
     ],
     calendario: { 1: 'Push', 2: 'Pull', 3: 'Piernas' }
@@ -316,9 +322,9 @@ export const ESTILOS_BASE: EstiloBase[] = [
     descripcion: 'Upper · Lower: tren superior e inferior, típico de 4 días',
     spw: 4,
     dias: [
-      { nombre: 'Upper A', bolsas: ['Pecho|Compuesto', 'Dorsales|Compuesto', 'Hombros|Compuesto', 'Bíceps|Localizado', 'Tríceps|Localizado'] },
+      { nombre: 'Upper A', bolsas: ['Pecho|Compuesto', 'Espalda|Compuesto', 'Hombro anterior|Compuesto', 'Bíceps|Localizado', 'Tríceps|Localizado'] },
       { nombre: 'Lower A', bolsas: ['Cuádriceps|Compuesto', 'Isquiotibiales|Compuesto', 'Cuádriceps|Localizado', 'Gemelos|Localizado', 'Abdomen|Localizado'] },
-      { nombre: 'Upper B', bolsas: ['Espalda media|Compuesto', 'Pecho|Compuesto', 'Hombros|Localizado', 'Bíceps|Localizado', 'Tríceps|Localizado'] },
+      { nombre: 'Upper B', bolsas: ['Espalda|Compuesto', 'Pecho|Compuesto', 'Hombro lateral|Localizado', 'Bíceps|Localizado', 'Tríceps|Localizado'] },
       { nombre: 'Lower B', bolsas: ['Isquiotibiales|Compuesto', 'Cuádriceps|Compuesto', 'Isquiotibiales|Localizado', 'Glúteos|Localizado', 'Gemelos|Localizado'] }
     ],
     calendario: { 1: 'Upper A', 2: 'Lower A', 4: 'Upper B', 5: 'Lower B' }
@@ -328,9 +334,9 @@ export const ESTILOS_BASE: EstiloBase[] = [
     descripcion: 'Todo el cuerpo en cada sesión, 3 días',
     spw: 3,
     dias: [
-      { nombre: 'Full A', bolsas: ['Cuádriceps|Compuesto', 'Pecho|Compuesto', 'Dorsales|Compuesto', 'Isquiotibiales|Localizado', 'Abdomen|Localizado'] },
-      { nombre: 'Full B', bolsas: ['Isquiotibiales|Compuesto', 'Hombros|Compuesto', 'Espalda media|Compuesto', 'Cuádriceps|Localizado', 'Tríceps|Localizado'] },
-      { nombre: 'Full C', bolsas: ['Cuádriceps|Compuesto', 'Pecho|Compuesto', 'Dorsales|Compuesto', 'Bíceps|Localizado', 'Gemelos|Localizado'] }
+      { nombre: 'Full A', bolsas: ['Cuádriceps|Compuesto', 'Pecho|Compuesto', 'Espalda|Compuesto', 'Isquiotibiales|Localizado', 'Abdomen|Localizado'] },
+      { nombre: 'Full B', bolsas: ['Isquiotibiales|Compuesto', 'Hombro anterior|Compuesto', 'Espalda|Compuesto', 'Cuádriceps|Localizado', 'Tríceps|Localizado'] },
+      { nombre: 'Full C', bolsas: ['Cuádriceps|Compuesto', 'Pecho|Compuesto', 'Espalda|Compuesto', 'Bíceps|Localizado', 'Gemelos|Localizado'] }
     ],
     calendario: { 1: 'Full A', 3: 'Full B', 5: 'Full C' }
   },
@@ -347,13 +353,12 @@ export const ESTILOS_BASE: EstiloBase[] = [
 const SUGERIDOS: Record<string, string[]> = {
   'Pecho|Compuesto': ['Barbell_Bench_Press_-_Medium_Grip', 'Barbell_Incline_Bench_Press_-_Medium_Grip', 'Dumbbell_Bench_Press'],
   'Pecho|Localizado': ['Dumbbell_Flyes', 'Cable_Crossover'],
-  'Hombros|Compuesto': ['Dumbbell_Shoulder_Press', 'Arnold_Dumbbell_Press'],
-  'Hombros|Localizado': ['Dumbbell_Raise', 'Seated_Bent-Over_Rear_Delt_Raise'],
+  'Hombro anterior|Compuesto': ['Dumbbell_Shoulder_Press', 'Arnold_Dumbbell_Press'],
+  'Hombro lateral|Localizado': ['Dumbbell_Raise'],
   'Tríceps|Localizado': ['Triceps_Pushdown', 'EZ-Bar_Skullcrusher'],
   'Bíceps|Localizado': ['Barbell_Curl', 'Hammer_Curls'],
-  'Dorsales|Compuesto': ['Pullups', 'Full_Range-Of-Motion_Lat_Pulldown'],
-  'Espalda media|Compuesto': ['Bent_Over_Barbell_Row', 'Seated_Cable_Rows'],
-  'Espalda media|Localizado': ['Incline_Bench_Pull'],
+  'Espalda|Compuesto': ['Pullups', 'Bent_Over_Barbell_Row', 'Full_Range-Of-Motion_Lat_Pulldown', 'Seated_Cable_Rows'],
+  'Espalda|Localizado': ['Incline_Bench_Pull'],
   'Cuádriceps|Compuesto': ['Barbell_Squat', 'Leg_Press', 'Bulgarian_Split_Squat'],
   'Cuádriceps|Localizado': ['Leg_Extensions'],
   'Isquiotibiales|Compuesto': ['Romanian_Deadlift', 'Kettlebell_One-Legged_Deadlift'],

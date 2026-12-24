@@ -1,7 +1,7 @@
 ID,Nombre (EN),Nombre (ES),Incluir,Categoría origen,Aparato,Músculo primario,Tipo,Modalidad,Patrón,ID origen,Cant. secundarios
-Ab_Crunch,Ab Crunch,Ab Crunch,Sí,strength,Máquina,Abdomen,Localizado,Fuerza,Tracción,Ab_Crunch_Machine,0
+Ab_Crunch,Ab Crunch,Ab Crunch,No,strength,Máquina,Abdomen,Localizado,Fuerza,Tracción,Ab_Crunch_Machine,0
 Decline_Crunch,Decline Crunch,Abdominales Declinados,Sí,strength,Peso corporal,Abdomen,Localizado,Fuerza,Tracción,Decline_Crunch,0
-Hanging_Leg_Raise,Hanging Leg Raise,Hanging Leg Raise,Sí,strength,Peso corporal,Abdomen,Localizado,Fuerza,Tracción,Hanging_Leg_Raise,0
+Hanging_Leg_Raise,Supported Leg Raise,Elevacion de Piernas Soportado,Sí,strength,Peso corporal,Abdomen,Localizado,Fuerza,Tracción,Hanging_Leg_Raise,0
 Oblique_Crunches,Oblique Crunches,Abdominales Oblicuos,Sí,strength,Peso corporal,Abdomen,Localizado,Fuerza,Tracción,Oblique_Crunches,0
 Plank,Plank,Plancha,Sí,strength,Peso corporal,Abdomen,Localizado,Tiempo,Estático,Plank,0
 Russian_Twist,Russian Twist,Twist Ruso,Sí,strength,Peso corporal,Abdomen,Compuesto,Fuerza,Tracción,Russian_Twist,1
@@ -9,33 +9,33 @@ Side_Bridge,Side Bridge,Puente Lateral,Sí,strength,Peso corporal,Abdomen,Locali
 Side_Jackknife,Side Jackknife,V-Up,Sí,strength,Peso corporal,Abdomen,Compuesto,Fuerza,Tracción,Side_Jackknife,0
 Sit-Up,Sit-Up,Sit-Up,Sí,strength,Peso corporal,Abdomen,Localizado,Fuerza,Tracción,Sit-Up,0
 Spider_Crawl,Spider Crawl,Spider Crawl,Sí,strength,Peso corporal,Abdomen,Compuesto,Fuerza,Tracción,Spider_Crawl,3
-Thigh_Abductor,Thigh Abductor,Abductores en Maquina,Sí,strength,Máquina,Abductores,Localizado,Fuerza,Empuje,Thigh_Abductor,1
+Thigh_Abductor,Thigh Abductor,Abductores,Sí,strength,Máquina,Abductores,Localizado,Fuerza,Empuje,Thigh_Abductor,1
 Band_Hip_Adductions,Band Hip Adductions,Aductores con Banda,Sí,strength,Banda elástica,Aductores,Localizado,Fuerza,Tracción,Band_Hip_Adductions,0
-Thigh_Adductor,Thigh Adductor,Aductores en Maquina,Sí,strength,Máquina,Aductores,Localizado,Fuerza,Tracción,Thigh_Adductor,2
+Thigh_Adductor,Thigh Adductor,Aductores,Sí,strength,Máquina,Aductores,Localizado,Fuerza,Tracción,Thigh_Adductor,2
 Dumbbell_Lying_Pronation,Dumbbell Lying Pronation,Pronacion de Munieca,Sí,strength,Mancuerna,Antebrazos,Localizado,Fuerza,Tracción,Dumbbell_Lying_Pronation,0
 Dumbbell_Lying_Supination,Dumbbell Lying Supination,Supinacion de Munieca,Sí,strength,Mancuerna,Antebrazos,Localizado,Fuerza,Tracción,Dumbbell_Lying_Supination,0
 Plate_Pinch,Plate Pinch,Plate Pinch,Sí,strength,Otro,Antebrazos,Localizado,Tiempo,Estático,Plate_Pinch,0
 Bar_Hanging,Bar Hanging,Bar Hanging,Sí,strength,Peso corporal,Antebrazos,Localizado,Tiempo,Estático,propio,0
 Barbell_Curl,Barbell Curl,Curl de Biceps,Sí,strength,Barra,Bíceps,Localizado,Fuerza,Tracción,Barbell_Curl,1
 Clean,Clean,Clean,Sí,olympic weightlifting,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Clean,7
-Clean_Deadlift,Clean Deadlift,Clean Deadlift,Sí,olympic weightlifting,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Clean_Deadlift,6
+Clean_Deadlift,Clean Deadlift,Clean Deadlift,No,olympic weightlifting,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Clean_Deadlift,6
 Clean_Pull,Clean Pull,Clean Pull,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Tracción,Clean_Pull,5
-Clean_Shrug,Clean Shrug,Clean Shrug,Sí,olympic weightlifting,Barra,Trapecios,Compuesto,Fuerza,Tracción,Clean_Shrug,2
-Clean_and_Jerk,Clean and Jerk,Clean and Jerk,Sí,olympic weightlifting,Barra,Hombros,Compuesto,Fuerza,Empuje,Clean_and_Jerk,7
+Clean_Shrug,Clean Shrug,Clean Shrug,No,olympic weightlifting,Barra,Trapecios,Compuesto,Fuerza,Tracción,Clean_Shrug,2
+Clean_and_Jerk,Clean and Jerk,Clean and Jerk,Sí,olympic weightlifting,Barra,Hombro anterior,Compuesto,Fuerza,Empuje,Clean_and_Jerk,7
 Barbell_Curls_Lying_Against_An_Incline,Barbell Curls Lying Against An Incline,Curl de Biceps Inclinado,Sí,strength,Barra,Bíceps,Localizado,Fuerza,Tracción,Barbell_Curls_Lying_Against_An_Incline,0
 Preacher_Curl,Preacher Curl,Preacher Curl,Sí,strength,Barra,Bíceps,Localizado,Fuerza,Tracción,Preacher_Curl,0
 Spider_Curl,Spider Curl,Curl de Biceps Declinado,Sí,strength,Barra,Bíceps,Localizado,Fuerza,Tracción,Spider_Curl,0
 Barbell_Lunge,Barbell Lunge,Estocada,Sí,strength,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Barbell_Lunge,3
 Barbell_Squat,Barbell Squat,Sentadilla,Sí,strength,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Barbell_Squat,4
-Barbell_Step_Ups,Barbell Step Ups,Subir al Cajon,Sí,strength,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Barbell_Step_Ups,4
+Barbell_Step_Ups,Barbell Step Ups,Subir al Cajon,Sí,strength,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Barbell_Step_Ups,3
 Front_Barbell_Squat,Front Barbell Squat,Sentadilla Frontal,Sí,strength,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Front_Barbell_Squat,3
-Goblet_Squat,Goblet Squat,Sentadilla con Pesa Rusa,Sí,strength,Mancuerna,Cuádriceps,Compuesto,Fuerza,Empuje,Goblet_Squat,4
+Goblet_Squat,Goblet Squat,Sentadilla con Pesa Rusa,No,strength,Mancuerna,Cuádriceps,Compuesto,Fuerza,Empuje,Goblet_Squat,4
 Hack_Squat,Hack Squat,Hack Squat,Sí,strength,Máquina,Cuádriceps,Compuesto,Fuerza,Empuje,Hack_Squat,3
 Jefferson_Squats,Jefferson Squats,Jefferson Squats,Sí,strength,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Jefferson_Squats,5
 Pistol_Squat,Pistol Squat,Pistol Squat,Sí,strength,Peso corporal,Cuádriceps,Compuesto,Fuerza,Empuje,Kettlebell_Pistol_Squat,4
 Leg_Extensions,Leg Extensions,Sillon de Cuadriceps,Sí,strength,Máquina,Cuádriceps,Localizado,Fuerza,Empuje,Leg_Extensions,0
 Leg_Press,Leg Press,Leg Press,Sí,strength,Máquina,Cuádriceps,Compuesto,Fuerza,Empuje,Leg_Press,3
-Farmer_s_Walk,Farmer's Walk,Farmer's Walk,No,strongman,Otro,Antebrazos,Compuesto,Tiempo,Estático,Farmers_Walk,6
+Farmer_s_Walk,Farmer's Walk,Farmer's Walk,Sí,strongman,Otro,Abdomen,Compuesto,Tiempo,Estático,Farmers_Walk,5
 Cossack_Squat,Cossack Squat,Sentadilla Cosaca,Sí,strength,Peso corporal,Cuádriceps,Compuesto,Fuerza,Empuje,propio,0
 Single-Leg_High_Box_Squat,Single-Leg High Box Squat,Sentadilla a una Pierna,Sí,strength,Peso corporal,Cuádriceps,Compuesto,Fuerza,Empuje,Single-Leg_High_Box_Squat,2
 Trap_Bar_Deadlift,Trap Bar Deadlift,Peso Muerto con Trap Bar,Sí,strength,Barra,Cuádriceps,Compuesto,Fuerza,Tracción,Trap_Bar_Deadlift,2
@@ -47,69 +47,69 @@ Neck_Extension_-_Back,Neck Extension - Back,Extension de Cuello,Sí,strength,Pes
 Hang_Clean,Hang Clean,Hang Clean,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Tracción,Hang_Clean,7
 Hang_Snatch,Hang Snatch,Hang Snatch,Sí,olympic weightlifting,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Hang_Snatch,8
 Seated_Head_Harness_Neck_Resistance,Seated Head Harness Neck Resistance,Resistencia de Cuello,Sí,strength,Otro,Cuello,Localizado,Fuerza,Tracción,Seated_Head_Harness_Neck_Resistance,0
-Chin-Up,Chin-Up,Dominadas Supino,Sí,strength,Peso corporal,Dorsales,Compuesto,Fuerza,Tracción,Chin-Up,3
-Full_Range-Of-Motion_Lat_Pulldown,Full Range-Of-Motion Lat Pulldown,Lat Pulldown,Sí,strength,Máquina,Dorsales,Compuesto,Fuerza,Tracción,Full_Range-Of-Motion_Lat_Pulldown,3
-Muscle_Up,Muscle Up,Muscle Up,Sí,strength,Peso corporal,Dorsales,Compuesto,Fuerza,Tracción,Muscle_Up,7
-Pullups,Pullups,Dominadas Prono,Sí,strength,Peso corporal,Dorsales,Compuesto,Fuerza,Tracción,Pullups,2
-Rope_Climb,Rope Climb,Rope Climb,Sí,strength,Peso corporal,Dorsales,Compuesto,Fuerza,Tracción,Rope_Climb,4
-Side_To_Side_Chins,Side To Side Chins,Dominada Archer,Sí,strength,Peso corporal,Dorsales,Compuesto,Fuerza,Tracción,Side_To_Side_Chins,4
-Bent_Over_Barbell_Row,Bent Over Barbell Row,Remo Inclinado,Sí,strength,Barra,Espalda media,Compuesto,Fuerza,Tracción,Bent_Over_Barbell_Row,3
-Jerk_Balance,Jerk Balance,Jerk Balance,Sí,olympic weightlifting,Barra,Hombros,Compuesto,Fuerza,Empuje,Jerk_Balance,4
-Jerk_Dip_Squat,Jerk Dip Squat,Jerk Dip Squat,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Jerk_Dip_Squat,2
-Incline_Bench_Pull,Incline Bench Pull,Remo en Banco Inclinado,Sí,strength,Barra,Espalda media,Localizado,Fuerza,Tracción,Incline_Bench_Pull,2
-One-Arm_Dumbbell_Row,One-Arm Dumbbell Row,Serrucho,Sí,strength,Mancuerna,Espalda media,Compuesto,Fuerza,Tracción,One-Arm_Dumbbell_Row,3
-One_Arm_Chin-Up,One Arm Chin-Up,Dominada a una Mano,Sí,strength,Peso corporal,Espalda media,Compuesto,Fuerza,Tracción,One_Arm_Chin-Up,3
-Seated_Cable_Rows,Seated Cable Rows,Remo en Maquina,Sí,strength,Máquina,Espalda media,Compuesto,Fuerza,Tracción,Seated_Cable_Rows,3
-Sled_Row,Sled Row,Remo en trineo,Sí,strength,Otro,Espalda media,Compuesto,Fuerza,Tracción,Sled_Row,2
+Chin-Up,Chin-Up,Dominadas Supino,Sí,strength,Peso corporal,Espalda,Compuesto,Fuerza,Tracción,Chin-Up,2
+Full_Range-Of-Motion_Lat_Pulldown,Full Range-Of-Motion Lat Pulldown,Lat Pulldown,Sí,strength,Máquina,Espalda,Compuesto,Fuerza,Tracción,Full_Range-Of-Motion_Lat_Pulldown,2
+Muscle_Up,Muscle Up,Muscle Up,Sí,strength,Peso corporal,Espalda,Compuesto,Fuerza,Tracción,Muscle_Up,6
+Pullups,Pullups,Dominadas Prono,Sí,strength,Peso corporal,Espalda,Compuesto,Fuerza,Tracción,Pullups,1
+Rope_Climb,Rope Climb,Rope Climb,Sí,strength,Peso corporal,Espalda,Compuesto,Fuerza,Tracción,Rope_Climb,3
+Side_To_Side_Chins,Side To Side Chins,Dominada Archer,Sí,strength,Peso corporal,Espalda,Compuesto,Fuerza,Tracción,Side_To_Side_Chins,3
+Bent_Over_Barbell_Row,Bent Over Barbell Row,Remo Inclinado,Sí,strength,Barra,Espalda,Compuesto,Fuerza,Tracción,Bent_Over_Barbell_Row,2
+Jerk_Balance,Jerk Balance,Jerk Balance,Sí,olympic weightlifting,Barra,Hombro anterior,Compuesto,Fuerza,Empuje,Jerk_Balance,4
+Jerk_Dip_Squat,Jerk Dip Squat,Jerk Dip Squat,No,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Jerk_Dip_Squat,2
+Incline_Bench_Pull,Incline Bench Pull,Remo en Banco Inclinado,Sí,strength,Barra,Espalda,Localizado,Fuerza,Tracción,Incline_Bench_Pull,1
+One-Arm_Dumbbell_Row,One-Arm Dumbbell Row,Serrucho,Sí,strength,Mancuerna,Espalda,Compuesto,Fuerza,Tracción,One-Arm_Dumbbell_Row,2
+One_Arm_Chin-Up,One Arm Chin-Up,Dominada a una Mano,Sí,strength,Peso corporal,Espalda,Compuesto,Fuerza,Tracción,One_Arm_Chin-Up,2
+Seated_Cable_Rows,Seated Rows,Remo Horizontal,Sí,strength,Máquina,Espalda,Compuesto,Fuerza,Tracción,Seated_Cable_Rows,2
+Sled_Row,Sled Row,Remo en trineo,Sí,strength,Otro,Espalda,Compuesto,Fuerza,Tracción,Sled_Row,1
 Calf_Press,Calf Press,Press de Gemelos,Sí,strength,Máquina,Gemelos,Localizado,Fuerza,Empuje,Calf_Press,0
-Calf_Raises,Calf Raises,Gemelos Parado,Sí,strength,Peso corporal,Gemelos,Localizado,Fuerza,Empuje,propio,0
+Calf_Raises,Calf Raises,Gemelos Parado,No,strength,Peso corporal,Gemelos,Localizado,Fuerza,Empuje,propio,0
 One_Leg_Calf_Raises,One Leg Calf Raises,Gemelos Parado (1P),Sí,strength,Peso corporal,Gemelos,Localizado,Fuerza,Empuje,propio,0
 Butt_Lift_Bridge,Butt Lift (Bridge),Puente,Sí,strength,Peso corporal,Glúteos,Localizado,Fuerza,Empuje,Butt_Lift_Bridge,1
 Glute_Kickback,Glute Kickback,Kickbacks,Sí,strength,Peso corporal,Glúteos,Localizado,Fuerza,Empuje,Glute_Kickback,1
-Hip_Extension_with_Bands,Hip Extension with Bands,Hip Extension,Sí,strength,Banda elástica,Glúteos,Localizado,Fuerza,Empuje,Hip_Extension_with_Bands,1
+Hip_Extension_with_Bands,Hip Extension,Hip Extension,Sí,strength,Peso corporal,Glúteos,Localizado,Fuerza,Empuje,Hip_Extension_with_Bands,1
 Single_Leg_Glute_Bridge,Single Leg Glute Bridge,Puente (1P),Sí,strength,Peso corporal,Glúteos,Localizado,Fuerza,Empuje,Single_Leg_Glute_Bridge,1
-Arnold_Dumbbell_Press,Arnold Dumbbell Press,Press Arnold,Sí,strength,Mancuerna,Hombros,Compuesto,Fuerza,Empuje,Arnold_Dumbbell_Press,1
+Arnold_Dumbbell_Press,Arnold Dumbbell Press,Press Arnold,Sí,strength,Mancuerna,Hombro anterior,Compuesto,Fuerza,Empuje,Arnold_Dumbbell_Press,1
 Muscle_Snatch,Muscle Snatch,Muscle Snatch,Sí,olympic weightlifting,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Muscle_Snatch,5
-Cuban_Press,Cuban Press,Press Cubano,Sí,strength,Mancuerna,Hombros,Compuesto,Fuerza,Empuje,Cuban_Press,1
-Olympic_Squat,Olympic Squat,Olympic Squat,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Olympic_Squat,3
-Dumbbell_Raise,Dumbbell Raise,Vuelos Laterales,Sí,strength,Mancuerna,Hombros,Localizado,Fuerza,Tracción,Dumbbell_Raise,1
-Dumbbell_Shoulder_Press,Dumbbell Shoulder Press,Press de Hombros,Sí,strength,Mancuerna,Hombros,Compuesto,Fuerza,Empuje,Dumbbell_Shoulder_Press,1
-External_Rotation,External Rotation,Rotacion Externa,Sí,strength,Mancuerna,Hombros,Localizado,Fuerza,Tracción,External_Rotation,0
-Face_Pull,Face Pull,Face Pull,Sí,strength,Máquina,Hombros,Compuesto,Fuerza,Tracción,Face_Pull,1
-Front_Dumbbell_Raise,Front Dumbbell Raise,Vuelos Frontales,Sí,strength,Mancuerna,Hombros,Localizado,Fuerza,Empuje,Front_Dumbbell_Raise,0
-Handstand_Push-Ups,Handstand Push-Ups,Flexiones Handstand,Sí,strength,Peso corporal,Hombros,Compuesto,Fuerza,Empuje,Handstand_Push-Ups,1
-Landmine_Linear_Jammer,Landmine Linear Jammer,Landmine,Sí,strength,Barra,Hombros,Compuesto,Fuerza,Empuje,Landmine_Linear_Jammer,6
+Cuban_Press,Cuban Press,Press Cubano,Sí,strength,Mancuerna,Hombro anterior,Compuesto,Fuerza,Empuje,Cuban_Press,1
+Olympic_Squat,Olympic Squat,Olympic Squat,No,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Olympic_Squat,3
+Dumbbell_Raise,Dumbbell Raise,Vuelos Laterales,Sí,strength,Mancuerna,Hombro lateral,Localizado,Fuerza,Tracción,Dumbbell_Raise,1
+Dumbbell_Shoulder_Press,Dumbbell Shoulder Press,Press de Hombros,Sí,strength,Mancuerna,Hombro anterior,Compuesto,Fuerza,Empuje,Dumbbell_Shoulder_Press,1
+External_Rotation,External Rotation,Rotacion Externa,Sí,strength,Mancuerna,Hombro posterior,Localizado,Fuerza,Tracción,External_Rotation,0
+Face_Pull,Face Pull,Face Pull,Sí,strength,Máquina,Hombro posterior,Compuesto,Fuerza,Tracción,Face_Pull,1
+Front_Dumbbell_Raise,Front Dumbbell Raise,Vuelos Frontales,Sí,strength,Mancuerna,Hombro anterior,Localizado,Fuerza,Empuje,Front_Dumbbell_Raise,0
+Handstand_Push-Ups,Handstand Push-Ups,Flexiones Handstand,Sí,strength,Peso corporal,Hombro anterior,Compuesto,Fuerza,Empuje,Handstand_Push-Ups,1
+Landmine_Linear_Jammer,Landmine Linear Jammer,Landmine,Sí,strength,Barra,Hombro anterior,Compuesto,Fuerza,Empuje,Landmine_Linear_Jammer,6
 Overhead_Squat,Overhead Squat,Overhead Squat,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Overhead_Squat,7
 Power_Jerk,Power Jerk,Power Jerk,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Power_Jerk,6
 Power_Snatch,Power Snatch,Power Snatch,Sí,olympic weightlifting,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Power_Snatch,7
-Seated_Bent-Over_Rear_Delt_Raise,Seated Bent-Over Rear Delt Raise,Bent-Over Rear Delt Raise,Sí,strength,Mancuerna,Hombros,Localizado,Fuerza,Tracción,Seated_Bent-Over_Rear_Delt_Raise,0
-Upright_Barbell_Row,Upright Barbell Row,Remo de Hombros,Sí,strength,Barra,Hombros,Compuesto,Fuerza,Tracción,Upright_Barbell_Row,1
-Floor_Glute-Ham_Raise,Floor Glute-Ham Raise,GHR en el piso,Sí,strength,Peso corporal,Isquiotibiales,Localizado,Fuerza,Tracción,Floor_Glute-Ham_Raise,2
+Seated_Bent-Over_Rear_Delt_Raise,Seated Bent-Over Rear Delt Raise,Bent-Over Rear Delt Raise,Sí,strength,Mancuerna,Hombro posterior,Localizado,Fuerza,Tracción,Seated_Bent-Over_Rear_Delt_Raise,0
+Upright_Barbell_Row,Upright Barbell Row,Remo al Menton,Sí,strength,Barra,Hombro lateral,Compuesto,Fuerza,Tracción,Upright_Barbell_Row,1
+Floor_Glute-Ham_Raise,Floor Glute-Ham Raise,GHR en el piso,No,strength,Peso corporal,Isquiotibiales,Localizado,Fuerza,Tracción,Floor_Glute-Ham_Raise,2
 Kettlebell_One-Legged_Deadlift,Kettlebell One-Legged Deadlift,Peso Muerto (1P),Sí,strength,Mancuerna,Isquiotibiales,Compuesto,Fuerza,Tracción,Kettlebell_One-Legged_Deadlift,2
 Lying_Leg_Curls,Lying Leg Curls,Curl de Piernas,Sí,strength,Máquina,Isquiotibiales,Localizado,Fuerza,Tracción,Lying_Leg_Curls,0
 Natural_Glute_Ham_Raise,Natural Glute Ham Raise,GHR Natural,Sí,strength,Peso corporal,Isquiotibiales,Compuesto,Fuerza,Tracción,Natural_Glute_Ham_Raise,3
-Nordic_Curl,Nordic Curl,Curl Nordico,Sí,strength,Peso corporal,Isquiotibiales,Localizado,Fuerza,Tracción,propio,0
+Nordic_Curl,Nordic Curl,Curl Nordico,Sí,strength,Peso corporal,Isquiotibiales,Compuesto,Fuerza,Tracción,propio,0
 Romanian_Deadlift,Romanian Deadlift,Peso Muerto Rumano,Sí,strength,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Romanian_Deadlift,3
-Hyperextensions_Back_Extensions,Hyperextensions (Back Extensions),Extension de Espalda,Sí,strength,Máquina,Lumbares,Localizado,Fuerza,Tracción,Hyperextensions_Back_Extensions,2
+Hyperextensions_Back_Extensions,Hyperextensions (Back Extensions),Extension de Espalda,Sí,strength,Peso corporal,Lumbares,Localizado,Fuerza,Tracción,Hyperextensions_Back_Extensions,2
 Stiff_Leg_Barbell_Good_Morning,Stiff Leg Barbell Good Morning,Buenos Dias,Sí,strength,Barra,Lumbares,Compuesto,Fuerza,Empuje,Stiff_Leg_Barbell_Good_Morning,2
-Barbell_Bench_Press_-_Medium_Grip,Barbell Bench Press - Medium Grip,Banco Plano,Sí,strength,Barra,Pecho,Compuesto,Fuerza,Empuje,Barbell_Bench_Press_-_Medium_Grip,2
+Barbell_Bench_Press_-_Medium_Grip,Bench Press,Banco Plano,Sí,strength,Barra,Pecho,Compuesto,Fuerza,Empuje,Barbell_Bench_Press_-_Medium_Grip,2
 Barbell_Incline_Bench_Press_-_Medium_Grip,Barbell Incline Bench Press - Medium Grip,Banco Inclinado,Sí,strength,Barra,Pecho,Compuesto,Fuerza,Empuje,Barbell_Incline_Bench_Press_-_Medium_Grip,2
 Cable_Crossover,Cable Crossover,Crossover,Sí,strength,Máquina,Pecho,Localizado,Fuerza,Empuje,Cable_Crossover,1
 Decline_Barbell_Bench_Press,Decline Barbell Bench Press,Banco Declinado,Sí,strength,Barra,Pecho,Compuesto,Fuerza,Empuje,Decline_Barbell_Bench_Press,2
 Decline_Dumbbell_Flyes,Decline Dumbbell Flyes,Apertura Declinado,Sí,strength,Mancuerna,Pecho,Localizado,Fuerza,Empuje,Decline_Dumbbell_Flyes,0
-Dumbbell_Bench_Press,Dumbbell Bench Press,Banco Plano con Mancuernas,Sí,strength,Mancuerna,Pecho,Compuesto,Fuerza,Empuje,Dumbbell_Bench_Press,2
+Dumbbell_Bench_Press,Dumbbell Bench Press,Banco Plano con Mancuernas,No,strength,Mancuerna,Pecho,Compuesto,Fuerza,Empuje,Dumbbell_Bench_Press,2
 Dumbbell_Flyes,Dumbbell Flyes,Aperturas,Sí,strength,Mancuerna,Pecho,Localizado,Fuerza,Empuje,Dumbbell_Flyes,0
 Snatch,Snatch,Snatch,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Tracción,Snatch,7
 Snatch_Balance,Snatch Balance,Snatch Balance,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Snatch_Balance,5
-Snatch_Shrug,Snatch Shrug,Snatch Shrug,Sí,olympic weightlifting,Barra,Trapecios,Compuesto,Fuerza,Tracción,Snatch_Shrug,2
+Snatch_Shrug,Snatch Shrug,Snatch Shrug,No,olympic weightlifting,Barra,Trapecios,Compuesto,Fuerza,Tracción,Snatch_Shrug,2
 Split_Clean,Split Clean,Split Clean,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Tracción,Split_Clean,7
 Split_Jerk,Split Jerk,Split Jerk,Sí,olympic weightlifting,Barra,Cuádriceps,Compuesto,Fuerza,Empuje,Split_Jerk,4
-Split_Snatch,Split Snatch,Split Snatch,Sí,olympic weightlifting,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Split_Snatch,9
+Split_Snatch,Split Snatch,Split Snatch,Sí,olympic weightlifting,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Split_Snatch,8
 Push-Ups_With_Feet_Elevated,Push-Ups With Feet Elevated,Flexion de Brazo inclinado,Sí,strength,Peso corporal,Pecho,Compuesto,Fuerza,Empuje,Push-Ups_With_Feet_Elevated,2
 Barbell_Shrug,Barbell Shrug,Encojimientos,Sí,strength,Barra,Trapecios,Localizado,Fuerza,Tracción,Barbell_Shrug,0
-Upright_Cable_Row,Upright Cable Row,Remo Hombros,Sí,strength,Máquina,Trapecios,Compuesto,Fuerza,Tracción,Upright_Cable_Row,1
+Upright_Cable_Row,Upright Cable Row,Remo Hombros,No,strength,Máquina,Trapecios,Compuesto,Fuerza,Tracción,Upright_Cable_Row,1
 Body_Tricep_Press,Body Tricep Press,Flexiones de triceps,Sí,strength,Peso corporal,Tríceps,Localizado,Fuerza,Empuje,Body_Tricep_Press,0
-Cable_Rope_Overhead_Triceps_Extension,Cable Rope Overhead Triceps Extension,Extension Overhead Triceps,Sí,strength,Máquina,Tríceps,Localizado,Fuerza,Empuje,Cable_Rope_Overhead_Triceps_Extension,0
+Cable_Rope_Overhead_Triceps_Extension,Overhead Triceps Extension,Extension Overhead Triceps,Sí,strength,Máquina,Tríceps,Localizado,Fuerza,Empuje,Cable_Rope_Overhead_Triceps_Extension,0
 Dips_-_Triceps_Version,Dips - Triceps Version,Fondos,Sí,strength,Peso corporal,Tríceps,Compuesto,Fuerza,Empuje,Dips_-_Triceps_Version,2
 EZ-Bar_Skullcrusher,EZ-Bar Skullcrusher,Rompe Craneos,Sí,strength,Barra,Tríceps,Localizado,Fuerza,Empuje,EZ-Bar_Skullcrusher,1
 Ring_Dips,Ring Dips,Fondos en Anillas,Sí,strength,Peso corporal,Tríceps,Compuesto,Fuerza,Empuje,Ring_Dips,2
@@ -118,5 +118,7 @@ Triceps_Pushdown,Triceps Pushdown,Extension de Triceps,Sí,strength,Máquina,Tr�
 Bulgarian_Split_Squat,Bulgarian Split Squat,Sentadilla Búlgara,Sí,strength,Mancuerna,Cuádriceps,Compuesto,Fuerza,Empuje,Split_Squat_with_Dumbbells,2
 Tibialis_Raise,Tibialis Raise,Elevación de Tibiales,Sí,strength,Peso corporal,Tibiales,Localizado,Fuerza,Tracción,propio,0
 Hammer_Curls,Hammer Curls,Curl Martillo,Sí,strength,Mancuerna,Bíceps,Localizado,Fuerza,Tracción,Hammer_Curls,0
-Barbell_Hip_Thrust,Barbell Hip Thrust,Hip Thrust,Sí,strength,Barra,Glúteos,Compuesto,Fuerza,Empuje,Barbell_Hip_Thrust,2
-Barbell_Deadlift,Barbell Deadlift,Peso Muerto,Sí,strength,Barra,Lumbares,Compuesto,Fuerza,Tracción,Barbell_Deadlift,8
+Barbell_Hip_Thrust,Hip Thrust,Hip Thrust,Sí,strength,Barra,Glúteos,Compuesto,Fuerza,Empuje,Barbell_Hip_Thrust,2
+Barbell_Deadlift,Barbell Deadlift,Peso Muerto,Sí,strength,Barra,Isquiotibiales,Compuesto,Fuerza,Tracción,Barbell_Deadlift,6
+Hanging_Leg_Raise_Colgado,Hanging Leg Raise,Elevacion de Piernas Colgado,Sí,,Peso corporal,Abdomen,Localizado,Fuerza,Tracción,,0
+QL_Extension,QL Extension,Extensión Lateral de Espalda,Sí,,Peso corporal,Lumbares,Localizado,Fuerza,Tracción,,0

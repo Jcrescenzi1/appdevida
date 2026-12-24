@@ -3,7 +3,7 @@
   import { supabase } from '$lib/supabase';
   import { aFechaLocal, hoyLocal } from '$lib/fechas';
   import { aTexto } from '$lib/numeros';
-  import { estadoCobertura, type Catalogo } from '$lib/plan';
+  import { CONTAR_SECUNDARIOS, estadoCobertura, type Catalogo } from '$lib/plan';
 
   let { catalogo }: { catalogo: Catalogo } = $props();
 
@@ -56,7 +56,7 @@
         const base = ej.get(e.ejercicio_id);
         if (!n || !base) continue;
         sumar(base.musculo_id, n); // el músculo primario suma 1 por serie
-        for (const s of catalogo.secundarios) if (s.ejercicio_id === base.id) sumar(s.musculo_id, n * s.factor);
+        for (const s of CONTAR_SECUNDARIOS ? catalogo.secundarios : []) if (s.ejercicio_id === base.id) sumar(s.musculo_id, n * s.factor);
       }
     }
     porMusculo = total;
@@ -131,7 +131,7 @@
       {/each}
     </div>
     <p class="dim chica">
-      Directas ×1, secundarias × su factor. Faltan: bajo MV. Pasado: sobre MRV.
+      Solo series directas. Faltan: bajo MV. Pasado: sobre MRV.
     </p>
   </section>
 
