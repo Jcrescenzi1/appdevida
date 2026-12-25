@@ -346,6 +346,27 @@
     {#if metaOk}<p class="pos">Meta guardada.</p>{/if}
     <button class="principal">Guardar meta</button>
   </form>
+  {#if hayMeta && noches.length}
+    <section class="tarjeta">
+      <h2>Contra tu meta · 30 días</h2>
+      <div class="lista">
+        <div class="item">
+          <span>Horas dormidas <span class="dim chica">(meta {formatoDuracion(Math.round(metaHoras * 60))})</span></span>
+          <span class="num {difHoras >= 0 ? 'pos' : difHoras >= -60 ? 'warn' : 'neg'}">
+            {formatoDuracion(promedio)} · {textoDesvioDuracion(difHoras)}
+          </span>
+        </div>
+        <div class="item">
+          <span>Hora de acostarte <span class="dim chica">(meta {metaAco})</span></span>
+          <span class="num {colorDesv(prom(desvAco))}">{textoDesvioHora(prom(desvAco))} · {pctDentro(desvAco)}% en hora</span>
+        </div>
+        <div class="item">
+          <span>Hora de levantarte <span class="dim chica">(meta {metaLev})</span></span>
+          <span class="num {colorDesv(prom(desvLev))}">{textoDesvioHora(prom(desvLev))} · {pctDentro(desvLev)}% en hora</span>
+        </div>
+      </div>
+    </section>
+  {/if}
   {:else if vista === 'horas'}
   <form class="tarjeta" onsubmit={guardar}>
     <h2>Cargar noche</h2>
@@ -507,28 +528,6 @@
   </section>
 
   </div>
-
-  {#if hayMeta && noches.length}
-    <section class="tarjeta">
-      <h2>Contra tu meta · 30 días</h2>
-      <div class="lista">
-        <div class="item">
-          <span>Horas dormidas <span class="dim chica">(meta {formatoDuracion(Math.round(metaHoras * 60))})</span></span>
-          <span class="num {difHoras >= 0 ? 'pos' : difHoras >= -60 ? 'warn' : 'neg'}">
-            {formatoDuracion(promedio)} · {textoDesvioDuracion(difHoras)}
-          </span>
-        </div>
-        <div class="item">
-          <span>Hora de acostarte <span class="dim chica">(meta {metaAco})</span></span>
-          <span class="num {colorDesv(prom(desvAco))}">{textoDesvioHora(prom(desvAco))} · {pctDentro(desvAco)}% en hora</span>
-        </div>
-        <div class="item">
-          <span>Hora de levantarte <span class="dim chica">(meta {metaLev})</span></span>
-          <span class="num {colorDesv(prom(desvLev))}">{textoDesvioHora(prom(desvLev))} · {pctDentro(desvLev)}% en hora</span>
-        </div>
-      </div>
-    </section>
-  {/if}
 
   <section class="tarjeta">
     <h2>Últimas noches</h2>
